@@ -1,0 +1,44 @@
+﻿==========================================================================
+PARAMETER EVIDENCE DOSSIER
+==========================================================================
+  [ 7] agricultural machinery service scheduling queueing China   ->   4 cumulative
+  [ 7] custom hiring agricultural machinery utilisation developin ->   8 cumulative
+  [ 7] harvest timeliness loss machinery capacity constraint      ->   9 cumulative
+  [ 6] discrete choice experiment agricultural technology adoptio ->   2 cumulative
+  [ 6] choice experiment willingness to pay irrigation service fa ->   8 cumulative
+  [ 6] mixed logit farmer technology adoption scale heterogeneity ->   9 cumulative
+  [ 1] custom hiring service provider operating cost agricultural ->   6 cumulative
+  [ 1] drone spraying service cost per hectare China              ->  12 cumulative
+  [ 1] agricultural service provider profitability contract farmi ->  12 cumulative
+  [ 2] risk preference elicitation agricultural service providers ->   0 cumulative
+  [ 2] risk aversion small business owners experimental elicitati ->   0 cumulative
+  [ 5] reservation wage service provider job acceptance agricultu ->   0 cumulative
+  [ 5] contract farming participation constraint smallholder Chin ->   2 cumulative
+  [ 3] irrigation drought yield loss reduction China maize rice   ->  14 cumulative
+  [ 3] unmanned aerial vehicle plant protection spraying efficacy ->  27 cumulative
+  [ 3] early warning system agricultural loss reduction value of  ->  32 cumulative
+  [ 3] water saving irrigation technology yield response China    ->  38 cumulative
+  [ 9] agricultural outsourcing service price land preparation ha ->  11 cumulative
+  [ 9] machinery service market price smallholder China mechanisa ->  21 cumulative
+  [10] social network peer effects agricultural technology adopti ->   7 cumulative
+  [10] information diffusion extension farmer network experiment  ->   7 cumulative
+  [ 8] risk aversion elicitation Chinese farmers experimental lot ->   2 cumulative
+  [ 8] risk preferences farm households China multiple price list ->   4 cumulative
+  [ 8] risk aversion technology adoption smallholder农户 China      ->  12 cumulative
+  [ 4] moral hazard agricultural service contract monitoring veri ->   2 cumulative
+  [ 4] principal agent contract form agriculture risk sharing emp ->   2 cumulative
+  [ 4] land trusteeship service outsourcing contract China 托管     ->   3 cumulative
+
+candidate sources retained: 82
+rank  parameter                                    
+1     Provider effort cost                             12
+3     Technology efficacy against flood and drought    14
+4     Verifiability, monitoring and contract form       3
+5     Provider reservation utility                      2
+6     Choice model scale and attribute weights          9
+7     Service capacity coverage and queueing            9
+8     Farmer risk aversion                             12
+9     Service price per mu                             14
+10    Social learning and peer effects                  7
+
+Outputs -> C:\Users\3054109\OneDrive - Queen's University Belfast\Model building\sichuan\smartagri_sichuan\outputs\dossier

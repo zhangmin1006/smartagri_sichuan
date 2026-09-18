@@ -1,0 +1,53 @@
+﻿python.exe : crossref failed for 'agricultural machinery service scheduling queueing China': ConnectionError: offline 
+rerun: network access disabled (requests stub)
+At C:\Users\3054109\AppData\Local\Temp\claude\C--Users-3054109-OneDrive---Queen-s-University-Belfast-Model-building-sic
+huan\0f64bed7-bc5b-44fd-9051-e1eda3f33dd2\scratchpad\rerun_offline_steps.ps1:21 char:3
++   & python @($s.a) *> "$log\$($s.n).log"
++   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (crossref failed...(requests stub):String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+==========================================================================
+PARAMETER EVIDENCE DOSSIER
+==========================================================================
+  [ 1] agricultural machinery service scheduling queueing China   ->   4 cumulative
+  [ 1] custom hiring agricultural machinery utilisation developin ->   8 cumulative
+  [ 1] harvest timeliness loss machinery capacity constraint      ->   9 cumulative
+  [ 2] discrete choice experiment agricultural technology adoptio ->   2 cumulative
+  [ 2] choice experiment willingness to pay irrigation service fa ->   8 cumulative
+  [ 2] mixed logit farmer technology adoption scale heterogeneity ->   9 cumulative
+  [ 3] custom hiring service provider operating cost agricultural ->   6 cumulative
+  [ 3] drone spraying service cost per hectare China              ->  12 cumulative
+  [ 3] agricultural service provider profitability contract farmi ->  12 cumulative
+  [ 4] risk preference elicitation agricultural service providers ->   0 cumulative
+  [ 4] risk aversion small business owners experimental elicitati ->   0 cumulative
+  [ 5] reservation wage service provider job acceptance agricultu ->   0 cumulative
+  [ 5] contract farming participation constraint smallholder Chin ->   2 cumulative
+  [ 6] irrigation drought yield loss reduction China maize rice   ->  14 cumulative
+  [ 6] unmanned aerial vehicle plant protection spraying efficacy ->  27 cumulative
+  [ 6] early warning system agricultural loss reduction value of  ->  32 cumulative
+  [ 6] water saving irrigation technology yield response China    ->  38 cumulative
+  [ 7] agricultural outsourcing service price land preparation ha ->  11 cumulative
+  [ 7] machinery service market price smallholder China mechanisa ->  21 cumulative
+  [ 9] social network peer effects agricultural technology adopti ->   7 cumulative
+  [ 9] information diffusion extension farmer network experiment  ->   7 cumulative
+  [11] risk aversion elicitation Chinese farmers experimental lot ->   2 cumulative
+  [11] risk preferences farm households China multiple price list ->   4 cumulative
+  [11] risk aversion technology adoption smallholder农户 China      ->  12 cumulative
+  [10] moral hazard agricultural service contract monitoring veri ->   2 cumulative
+  [10] principal agent contract form agriculture risk sharing emp ->   2 cumulative
+  [10] land trusteeship service outsourcing contract China 托管     ->   3 cumulative
+
+candidate sources retained: 82
+rank  parameter                                    
+1     Service capacity coverage and queueing            9
+2     Choice model scale and attribute weights          9
+3     Provider effort cost                             12
+5     Provider reservation utility                      2
+6     Technology efficacy against flood and drought    14
+7     Service price per mu                             14
+9     Social learning and peer effects                  7
+10    Verifiability, monitoring and contract form       3
+11    Farmer risk aversion                             12
+
+Outputs -> C:\Users\3054109\OneDrive - Queen's University Belfast\Model building\sichuan\smartagri_sichuan\outputs\dossier

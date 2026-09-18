@@ -154,7 +154,9 @@ SENSITIVITY_SPEC = [
     ("verifiability T3", ("par", "contract", "verifiability", "with_T3_telemetry"), 0.50, 0.80, 0.95, "contract"),
     ("logit scale tau", ("par", "behaviour", "softmax_temperature"), 0.01, 0.02, 0.04, "behaviour"),
     ("social learning", ("par", "behaviour", "social_learning_weight"), 0.10, 0.30, 0.55, "behaviour"),
-    ("capacity coverage", ("par", "sd", "initial_capacity_coverage"), 0.35, 0.55, 0.85, "sd"),
+    # Re-centred in v0.5.2: the base had stayed at the v0.2 value 0.55 while
+    # the model moved to 1.18, so the whole sweep sat below the value in use.
+    ("capacity coverage", ("par", "sd", "initial_capacity_coverage"), 0.60, 1.18, 1.75, "sd"),
     ("max mitigation", ("par", "loss", "max_total_mitigation"), 0.45, 0.65, 0.85, "loss"),
     ("farmer risk mean", ("risk", "farmer"), 0.45, 0.60, 0.75, "risk"),
     ("provider risk mean", ("risk", "provider"), 0.20, 0.33, 0.50, "risk"),
@@ -164,7 +166,8 @@ SENSITIVITY_SPEC = [
     # moves the conclusion but cannot be varied is the blind spot this
     # section exists to prevent. Ranges are deliberately wide (roughly +/-50
     # per cent) because the uncertainty on them is genuine.
-    ("routine benefit T3", ("tech", "T3", "routine_benefit_per_mu"), 11.0, 22.0, 33.0, "technology"),
+    # Re-centred in v0.5.2 on the I2 P122 value of 52 (was 22).
+    ("routine benefit T3", ("tech", "T3", "routine_benefit_per_mu"), 26.0, 52.0, 78.0, "technology"),
     ("routine benefit T2", ("tech", "T2", "routine_benefit_per_mu"), 15.0, 30.0, 45.0, "technology"),
     ("non-power outage share", ("par", "loss", "non_power_outage_share"), 0.20, 0.40, 0.70, "loss"),
     ("learning decay", ("par", "behaviour", "frictions", "learning_decay"), 0.5, 1.0, 2.0, "behaviour"),
@@ -255,8 +258,13 @@ def _shock_design(seasons, seed=99):
     return d
 
 
-def audit_sensitivity(n_farmers=150, seasons=6, reps=2) -> pd.DataFrame:
-    """One-at-a-time elasticities on the parameters that carry the argument."""
+def audit_sensitivity(n_farmers=150, seasons=6, reps=20) -> pd.DataFrame:
+    """One-at-a-time elasticities on the parameters that carry the argument.
+
+    Twenty paired seeds by default. With the earlier two, six of 21 parameters
+    sat more than two ranks from their 20-seed position (audit round 13), and
+    the ranks feed the data-collection priorities.
+    """
     design = _shock_design(seasons)
     seeds = [41 + i for i in range(reps)]
 
@@ -438,7 +446,7 @@ def main(argv=None) -> int:
     ap.add_argument("--extreme", action="store_true")
     ap.add_argument("--n-farmers", type=int, default=150)
     ap.add_argument("--seasons", type=int, default=6)
-    ap.add_argument("--reps", type=int, default=2)
+    ap.add_argument("--reps", type=int, default=20)
     a = ap.parse_args(argv)
     if a.all:
         a.config = a.hardcoded = a.sensitivity = a.stability = a.extreme = True

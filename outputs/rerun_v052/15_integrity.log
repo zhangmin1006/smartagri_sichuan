@@ -1,0 +1,37 @@
+﻿python.exe : C:\Users\3054109\OneDrive - Queen's University Belfast\Model 
+building\sichuan\smartagri_sichuan\src\smartagri\integrity_audit.py:223: RuntimeWarning: Mean of empty slice
+At C:\Users\3054109\AppData\Local\Temp\claude\C--Users-3054109-OneDrive---Queen-s-University-Belfast-Model-building-sic
+huan\0f64bed7-bc5b-44fd-9051-e1eda3f33dd2\scratchpad\rerun_all.ps1:34 char:3
++   & python @($s.a) *> "$log\$($s.n).log"
++   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (C:\Users\305410... of empty slice:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+  means[n] = np.nanmean(np.array(vals), axis=0)
+
+[reproducibility]
+  pass  same seed gives the same trajectory                                identical
+  pass  a different seed gives a different trajectory                      differs
+
+[accounting]
+  pass  farm areas sum to the model's total area                           farmers 14960.25 vs total_area_mu 14960.25
+  pass  adoption and effective-use rates lie in [0,1]                      all in range
+  pass  effective use never exceeds adoption of any bundle                 effective 0.2267 vs any-bundle adoption 0.5533
+  pass  SD stocks never go negative                                        all non-negative
+  pass  provider units sum to the SD capacity stock after a sync           providers 6.248653 vs sd 6.248653
+  pass  provider and SD seasonal capacity agree in mu                      providers 19120.88 mu vs sd 19120.88 mu
+  pass  no farmer is using a technology they do not hold                   consistent
+
+[scale]
+  pass  effective use is comparable from 150 to 500 farmers                n=150:0.2689  n=300:0.2444  n=500:0.2937   relative spread 18.3%
+  pass  adoption is comparable from 150 to 500 farmers                     n=150:0.2948  n=300:0.2809  n=500:0.3029   relative spread 7.5%
+  pass  plains fulfilment is comparable from 150 to 500 farmers            n=150:0.8471  n=300:0.9557  n=500:0.9923   relative spread 15.6%
+
+[monotonicity]
+  pass  more service capacity does not lengthen the queue                  coverage 0.6 -> 12.172 d, coverage 2.4 -> 1.656 d
+  pass  the capacity perturbation actually bit                             coverage 0.6 12.1718 d vs 2.4 1.6557 d
+  pass  a higher digital-literacy threshold does not raise effective use   baseline 0.3800 -> raised threshold 0.1822
+
+==============================================================================
+15 pass, 0 fail
+-> C:\Users\3054109\OneDrive - Queen's University Belfast\Model building\sichuan\smartagri_sichuan\outputs\audit\integrity_audit.json

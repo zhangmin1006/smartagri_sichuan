@@ -1,0 +1,7 @@
+﻿offline-stub steps started 2026-09-15T16:00:38
+06_shocks_offline  exit=0  minutes=0.1  finished=2026-09-15T16:00:45
+02_validate_offline  exit=1  minutes=15.6  finished=2026-09-15T16:16:24
+07_collect_offline  exit=0  minutes=0.1  finished=2026-09-15T16:16:27
+08_literature_offline  exit=0  minutes=0.1  finished=2026-09-15T16:16:30
+09_dossier_offline  exit=0  minutes=0.1  finished=2026-09-15T16:16:36
+ALL DONE 2026-09-15T16:16:36

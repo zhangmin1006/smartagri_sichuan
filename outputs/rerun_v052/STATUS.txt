@@ -1,0 +1,47 @@
+﻿rerun started 2026-09-15T15:24:08
+01_tests  exit=0  minutes=30.9  finished=2026-09-15T15:55:04
+02_validate  exit=1  minutes=3.6  finished=2026-09-15T15:58:43
+03_experiments  exit=0  minutes=25.1  finished=2026-09-15T16:23:48
+04_risk  exit=0  minutes=11.5  finished=2026-09-15T16:35:20
+05_audit  exit=0  minutes=17.2  finished=2026-09-15T16:52:34
+06_shocks  exit=1  minutes=0  finished=2026-09-15T16:52:36
+07_collect  exit=1  minutes=0  finished=2026-09-15T16:52:36
+08_literature  exit=1  minutes=0  finished=2026-09-15T16:52:39
+09_dossier  exit=1  minutes=0.1  finished=2026-09-15T16:52:42
+10_interview_cal  exit=0  minutes=3.5  finished=2026-09-15T16:56:13
+11_cal_summary  exit=0  minutes=0  finished=2026-09-15T16:56:16
+12_interview_val  exit=0  minutes=1.5  finished=2026-09-15T16:57:47
+13_capacity_default  exit=0  minutes=5.6  finished=2026-09-15T17:03:25
+14_capacity_central  exit=0  minutes=12.5  finished=2026-09-15T17:15:55
+15_integrity  exit=0  minutes=36  finished=2026-09-15T17:51:58
+16_lever  exit=0  minutes=37  finished=2026-09-15T18:28:58
+17_monte_carlo  exit=0  minutes=818.5  finished=2026-09-16T08:07:25
+ALL DONE 2026-09-16T08:07:25
+19_monte_carlo_400  exit=0  minutes=131.5  finished=2026-09-16T11:57:57
+23_monte_carlo_headline  exit=0  minutes=195  finished=2026-09-16T16:49:05
+24_monte_carlo_epistemic_headline  exit=0  minutes=282.3  finished=2026-09-16T21:37:31
+round 12 reruns started 2026-09-17T08:50:49
+25_interview_cal  exit=0  minutes=6  finished=2026-09-17T08:56:50
+26_cal_summary  exit=0  minutes=0  finished=2026-09-17T08:56:52
+27_interview_val  exit=0  minutes=1.4  finished=2026-09-17T08:58:18
+28_capacity_default_20seeds  exit=0  minutes=66.6  finished=2026-09-17T10:04:56
+29_capacity_central_20seeds  exit=0  minutes=35.7  finished=2026-09-17T10:40:36
+30_tests_round12  exit=0  minutes=15.1  finished=2026-09-17T10:55:42
+round 12 reruns done 2026-09-17T10:55:42
+round 13 replication audit started 2026-09-17T14:29:17
+31_replication_audit  chunks=13  failed=0  minutes=111.4  finished=2026-09-17T16:20:39
+32_replication_summary  exit=0  finished=2026-09-17T16:22:14
+33_interview_cal  exit=0  minutes=4.3  finished=2026-09-17T16:35:40
+34_cal_summary  exit=0  minutes=0  finished=2026-09-17T16:35:41
+35_interview_val  exit=0  minutes=1.4  finished=2026-09-17T16:37:03
+36_dossier_offline  exit=0  minutes=0  finished=2026-09-17T16:37:06
+37_tests_round13  exit=0  minutes=20.8  finished=2026-09-17T16:57:57
+round 13 reruns done 2026-09-17T16:57:57
+round 14 replication started 2026-09-17T18:13:35
+38_replication_round14  exit=0  minutes=118.3  finished=2026-09-17T20:11:55
+40_interview_cal  exit=0  minutes=4  finished=2026-09-17T20:20:52
+41_cal_summary  exit=0  minutes=0  finished=2026-09-17T20:20:53
+42_interview_val  exit=0  minutes=1.4  finished=2026-09-17T20:22:15
+43_dossier_offline  exit=0  minutes=0  finished=2026-09-17T20:22:18
+44_tests_round14  exit=0  minutes=19.2  finished=2026-09-17T20:41:28
+round 14 reruns done 2026-09-17T20:41:28

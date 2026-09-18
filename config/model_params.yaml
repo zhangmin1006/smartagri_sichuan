@@ -9,7 +9,7 @@
 # ===========================================================================
 
 meta:
-  version: "0.2.0"
+  version: "0.5.2"
   seed: 20260825
   seasons: 12                 # 2 per year -> 6 years
   seasons_per_year: 2
@@ -18,6 +18,74 @@ population:
   n_farmers: 500
   n_providers: 12
   n_cooperatives: 6
+  # COOPERATIVE MECHANISM (v0.5.1)
+  #
+  # The `Cooperative` class carried `access_discount: 0.45` and
+  # `literacy_bonus: 0.08` as dataclass defaults from the day it was written,
+  # under a header reading "Cooperative: lowers access cost and raises
+  # literacy for members". Nothing ever read either one. `coop_member` was
+  # declared on Farmer and never read in agents.py at all, so cooperative
+  # membership touched no agent decision -- only queue priority and
+  # disclosure sensitivity. `n_cooperatives` was therefore inert in the
+  # v0.5.0 structural audit: changing the number of cooperatives changed
+  # nothing, because the objects did nothing. Third instance of the defect
+  # class that also produced the two dead SD stocks and the duplicated
+  # capacity constants.
+  #
+  # Both mechanisms are interview-supported, which is why they are
+  # implemented rather than deleted:
+  #   access_discount  I3 P83 -- 培育数字化农业社会化服务组织，通过统一托管、
+  #                    按需付费降低小农户门槛: socialised service organisations
+  #                    lower the smallholder threshold through unified
+  #                    trusteeship and pay-as-needed access. I3 P18/P107/P188
+  #                    all report 专合社 as one of the dominant organisational
+  #                    forms precisely because individual smallholders
+  #                    cannot carry the cost.
+  #   literacy_bonus   I2 P46 -- 很多合作社、种植大户自己就会飞, many
+  #                    cooperatives and large growers can already fly drones
+  #                    themselves; I2 P181 -- 那些合作社...农业技术推广、培训
+  #                    都会做, extension training is routinely delivered to
+  #                    them. I3 P29 proposes exactly this channel for
+  #                    smallholders who lack it.
+  #
+  # ON MAGNITUDES, and on a double-count caught while implementing this.
+  #
+  # `access_discount: 0.45` is the original dataclass literal, carried over
+  # unchanged so that making the mechanism live is not confounded with
+  # re-estimating it. This channel is genuinely new: nothing reduced a
+  # cooperative member's access cost before v0.5.1.
+  #
+  # `literacy_bonus` is NOT new, and the first version of this block got it
+  # wrong. A cooperative literacy premium was already live, hardcoded in the
+  # population draw as `+ 0.06 * coop` inside the `lit` expression -- so
+  # adding the dead dataclass literal of 0.08 on top double-counted one
+  # mechanism across two places, which is the same duplicated-state defect
+  # as the two copies of `unit_capacity_mu_per_day`. The hardcoded term has
+  # been removed and this key is now the single source for it, set to the
+  # value that was ACTUALLY IN EFFECT (0.06) rather than the dead literal
+  # (0.08): relocating a live mechanism into config should not silently
+  # change its size.
+  #
+  # `n_cooperatives` is a PRESENCE GATE, not a scale. Membership is drawn
+  # per farmer and does not depend on how many cooperative objects exist, so
+  # 2, 8 and 20 give bit-identical runs; 0 switches both channels off
+  # exactly. The lever that controls penetration is the membership rate
+  # below, which was hardcoded as two literals in the population loop until
+  # v0.5.1 -- the config offered a knob that did nothing while hiding the one
+  # that worked.
+  #
+  # All three are analyst-selected. The corpus establishes direction and
+  # organisational form, never magnitude.
+  cooperative:
+    access_discount: 0.45
+    literacy_bonus: 0.06
+    # P(member) = base + density_coef x county service_density, clipped to
+    # [0, 1]. I3 P18/P107 report 专合社 as one of the dominant forms in the
+    # hill counties; I2 P46/P181 describe them as the routine counterparty
+    # for extension and drone work in the better-served plains, which is why
+    # penetration rises with service density.
+    membership_base: 0.28
+    membership_density_coef: 0.25
   counties:
     - {id: C1, name: plain_high_service, terrain: plain, n_farmers: 130,
        mean_area_mu: 22.0, service_density: 1.00, irrigation_share: 0.85}
@@ -31,6 +99,43 @@ population:
        mean_area_mu: 5.0, service_density: 0.35, irrigation_share: 0.25}
     - {id: C6, name: mountain_remote, terrain: mountain, n_farmers: 30,
        mean_area_mu: 4.0, service_density: 0.15, irrigation_share: 0.15}
+
+  # ---- OPERATING-ENTITY TAIL (v0.4.4) ------------------------------------
+  # Interview validation target V10 found the model had no right tail at all:
+  # in a 500-farmer draw the largest holding was 79 mu and NOT ONE mu of area
+  # sat in a holding above 100 mu. The records describe the opposite world.
+  #   I2 P10/P65  Dayi manages 260,000 mu across 515 REGISTERED OPERATING
+  #               ENTITIES -- about 505 mu each.
+  #   I2 P110     among those entities smallholders are "now very few".
+  #   I2 P193     one interviewed grower works 7,500 mu and also SELLS
+  #               services to his neighbours.
+  #   I4 P14      land-transfer rate above 96 per cent in the Yongfeng
+  #               demonstration village.
+  #   I5 P18      mountain households resist transfer, per-capita land is
+  #               just over 1 mu and slope land is being abandoned.
+  # The tail is therefore a plains phenomenon, weaker in the hills and absent
+  # in the mountains, which is how the shares below are set.
+  #
+  # This matters beyond realism: V6 confirms adoption rises with holding
+  # size, so the population the model was missing is precisely the population
+  # that adopts, and per-farm fixed costs (learning, switching, access) were
+  # being spread over roughly forty times too little land.
+  #
+  # `plain` mean is the direct I2 P10/P65 anchor. The hill mean and all three
+  # shares are ANALYST-SELECTED: the shares are set so that the entity share
+  # of plains area lands near I4 P14's 96 per cent transfer rate without
+  # reaching it, since the model spans a broader population than one
+  # demonstration village. Set `enabled: false` to reproduce the pre-0.4.4
+  # population exactly -- disabled draws consume no random numbers.
+  #
+  # STILL UNMODELLED: I2 P193's operator both buys and sells services. The
+  # model has no dual-role agent, so the largest entities are pure buyers.
+  operating_entities:
+    enabled: true
+    share_by_terrain: {plain: 0.22, hill: 0.08, mountain: 0.0}
+    mean_area_mu_by_terrain: {plain: 505.0, hill: 120.0, mountain: 0.0}
+    sigma: 0.75
+    max_area_mu: 8000.0
 
 # ---------------------------------------------------------------------------
 # RISK ATTITUDE -- the defining agent attribute
@@ -95,7 +200,32 @@ risk_attitude:
     params: [2.2, 4.5]          # mean approx 0.33: less risk-averse
     support: [0.08, 0.85]
     covariates:
+      # IMPLEMENTED. The model already draws a fleet weight per provider and
+      # uses it for capacity, so this covariate acts on an attribute that
+      # exists. Direction follows the note below: a bigger fleet spreads risk
+      # over more plots and clients, so the operator behaves less
+      # risk-averse. Centred on the mean of the fleet draw.
       fleet_size: -0.030
+    fleet_size_centre: 7.0
+    covariates_not_implemented:
+      # DECLARED BUT DELIBERATELY NOT APPLIED (v0.4.7). Until this version
+      # these three sat in `covariates` above alongside fleet_size, and NO
+      # code read any of the four -- so the config implied a heterogeneity in
+      # provider risk attitude that the model did not have, inside the
+      # mechanism the model is built around. An audit of unread configuration
+      # keys found them.
+      #
+      # They are not implemented because ServiceProvider has no attribute for
+      # any of them, and the five interview records say nothing that would
+      # set a distribution or a centring constant for provider tenure,
+      # client concentration or leverage. Animating them would mean inventing
+      # three distributions and three centres to give effect to three
+      # coefficients nobody measured, which adds unmeasured structure rather
+      # than realism.
+      #
+      # They are retained here, rather than deleted, because they name real
+      # provider characteristics that a provider survey should collect; see
+      # the data request in docs/05 section 7.
       years_operating: -0.015
       contract_diversification: -0.05
       debt_ratio: 0.08
@@ -145,6 +275,139 @@ production:
     sowing_month: 4
     critical_window_months: [7, 8]
     harvest_month: 9
+    # ---- SEASONAL OPERATIONAL INTENSITY (v0.4.2) --------------------------
+    # Share of a farm's area needing a bought machinery operation in each
+    # season of the year. Added because interview validation target V4 is
+    # about a SEASONAL pattern -- I2 P165: at the May peak the local fleet
+    # runs out and migrant fleets arrive, and the rest of the year the
+    # equipment "all sits idle" -- and the model had no way to express it.
+    # Every season previously used critical_window_months[0], so every
+    # season was a peak, and V4 could only be satisfied by lowering
+    # congestion everywhere rather than by reproducing the alternation.
+    #
+    # This governs SERVICE DEMAND ONLY, not hazard. The month passed to the
+    # shock generator is deliberately left unchanged: annual shock
+    # probabilities are converted to per-season assuming every season is
+    # in-window (shocks.annual_to_period_probability), so giving the small
+    # season a spring month would silently halve realised shock frequency
+    # and contaminate every resilience result. Seasonal hazard needs that
+    # conversion reworked first and is left as a separate change.
+    #
+    # Used only when the list length equals seasons_per_year; otherwise the
+    # model falls back to uniform intensity 1.0, which reproduces pre-0.4.2
+    # behaviour exactly.
+    #
+    # 0.45 for the small season is ANALYST-SELECTED, between "all parked"
+    # and parity. It is the second most uncertain number in this file after
+    # initial_capacity_coverage, and both are swept together by
+    # `python -m smartagri.capacity_sensitivity`.
+    season_profile:
+      - {name: "main season (大春): rice, full mechanised cycle",
+         service_intensity: 1.00}
+      - {name: "small season (小春): wheat, rapeseed, part of the area fallow",
+         service_intensity: 0.45}
+
+# ---------------------------------------------------------------------------
+# SD -> ABM COUPLING (v0.5.0)
+# ---------------------------------------------------------------------------
+# The v0.5.0 structural audit found that two of the four SD stocks --
+# `institutional_trust` and `capable_farmers` -- were written into the season
+# record and read by NOTHING that affects a decision. They evolved every
+# season, appeared in the outputs, and closed no loop. Clamping either of them
+# to an absurd value for twelve seasons left the ABM bit-identical.
+#
+# That is a claim-level defect, not a parameter-level one: this model is
+# presented as an ABM-SD hybrid, and half its stocks were decorative. Both had
+# a PARALLEL implementation inside the ABM, which is why nobody noticed --
+# P4 training raises `digital_literacy` on sampled farmers directly, and
+# farmer trust is a per-agent attribute updated by agent-level events. The SD
+# stocks shadowed those quantities without feeding them.
+#
+# The two couplings below close the loops. BOTH COEFFICIENTS ARE
+# ANALYST-SELECTED. The interviews establish that each channel exists and
+# never quantify it, so the defaults are deliberately slow: the point is that
+# the loop is closed and can be swept, not that its strength is known. Set
+# either to 0.0 to recover the pre-0.5.0 decorative behaviour, which is how
+# the regression test measures what the coupling is worth.
+sd_coupling:
+  # INSTITUTIONAL TRUST -> individual trust.
+  # The stock is documented as "slow-moving reputation of policy and
+  # platforms". A farmer's own trust is formed by their own experience, but
+  # it is anchored by the ambient reputation of the programmes around them:
+  # I3 P44 and P155 on unclear data rules making enterprises unwilling to
+  # participate, and I2 P144 on farmers declining to pay for advice they do
+  # not credit.
+  # Each season an individual reverts this fraction of the way toward the
+  # institutional level, so aggregate delivery success and failure feed back
+  # into individual adoption decisions instead of only being recorded.
+  institutional_trust_pull: 0.05
+  # CAPABLE FARMERS -> ambient skill diffusion.
+  # The stock is the aggregate of trained skill, with decay. It is NOT the
+  # same thing as P4's direct training, which raises literacy for a sampled
+  # set of farmers; this is the ambient environment those farmers sit in --
+  # whether there is anybody around who can interpret what the equipment
+  # produces. I3 P67 is explicit that this is the binding constraint:
+  # 设备采了一大堆数据，没有专业的人来解读，变不成农事决策 -- the devices
+  # gather plenty of data and there is nobody to read it, so it never becomes
+  # a farming decision. I2 P144 says the same from the platform side.
+  # Untrained farmers close this fraction of their remaining literacy gap per
+  # season, scaled by the capable share.
+  ambient_literacy_gain: 0.010
+
+# ---------------------------------------------------------------------------
+# EQUIPMENT FAILURE AND REPAIR (v0.4.9)
+# ---------------------------------------------------------------------------
+# technologies.yaml has declared `failure_rate_annual` for T2 and T3, and
+# `repair_delay_days_prior` for T2, since the model was written. No code ever
+# read them, so equipment never broke. An audit of unread configuration keys
+# found this, and the interviews describe exactly the mechanism those keys
+# name: I3 P18 and P152 on heat, humidity and ammonia corroding equipment so
+# that data capture becomes intermittent and "nobody maintains it afterwards";
+# I4 P30 on faults needing a third-party specialist whose response lags, so
+# that "if equipment breaks in the busy season it directly delays farm work".
+#
+# A failure costs the farmer the share of the season the repair consumes, so
+# the technology delivers proportionately less that season. Failure is not
+# fatal to adoption on its own; it feeds the existing trust and disadoption
+# machinery through the reduced realised benefit.
+#
+# The two multipliers are ANALYST-SELECTED. The interviews establish that
+# failure is worse on broken hill terrain and worse at the peak; they do not
+# quantify either. Set `enabled: false` to restore pre-0.4.9 behaviour.
+equipment_failure:
+  enabled: true
+  # I3 P18/P152: corrosion, humidity and unstable power hit hill and mountain
+  # sites hardest. Multiplies the per-season failure hazard.
+  terrain_multiplier: {plain: 1.0, hill: 1.35, mountain: 1.7}
+  # I4 P30: the third party is slowest exactly when everyone needs them.
+  peak_repair_multiplier: 1.6
+  # Repair delay for bundles that declare no `repair_delay_days_prior`.
+  default_repair_days: 7.0
+  # A season is this many days for the purpose of converting a repair delay
+  # into the share of the season lost.
+  season_days: 120.0
+  # I3 P152 states the coupling directly: heat, humidity and ammonia damage
+  # the equipment and THEREFORE "AI识别的内容误报率比较高" -- the recognition
+  # false-alarm rate goes up. A farmer whose sensing is degraded for a share
+  # of the season carries that share times this gain as extra false-alarm
+  # rate. ANALYST-SELECTED magnitude; the interview establishes the sign and
+  # the causal direction, not the coefficient.
+  false_alarm_gain_per_downtime: 0.50
+  # THE REPAIR-DELAY KEYS UNDERSTATE WHAT THE INTERVIEWS DESCRIBE.
+  # `repair_delay_days_prior` models a machine that comes back: at the
+  # declared rates it destroys 0.35 per cent of delivered value a season for
+  # both T2 and T3, which is negligible and flatly contradicts the evidence
+  # the mechanism was built from. The interviews are not describing a repair
+  # queue. I3 P18: 设备后期运维没人管 -- nobody maintains it AFTERWARDS.
+  # I3 P152: it works when installed and breaks after a period. That is
+  # abandonment, not downtime.
+  #
+  # This share of failures is therefore never repaired: the device stays
+  # down until the farmer replaces it by re-adopting. ANALYST-SELECTED --
+  # the corpus establishes that unrepaired abandonment is the normal case
+  # and never quantifies it. Set to 0.0 to recover pure repair-delay
+  # behaviour, which is the v0.4.9-draft behaviour this replaces.
+  unrepaired_share: 0.35
 
 loss:
   # Loss = Y_base * D(H, stage, terrain) * (1 - sum_k eta_k * e_k * rho_k)
@@ -161,6 +424,16 @@ loss:
     seedling: 0.6
     jointing: 0.8
     tasselling: 1.0
+    # v0.4.9. D2 draws `flowering` from its crop_stages_at_risk and this table
+    # had no entry for it, so damage_fraction's `.get(stage, 1.0)` silently
+    # returned the MAXIMUM vulnerability in the table for a quarter of all D2
+    # events. The value was not wrong -- rice flowering (抽穗扬花) is the most
+    # heat- and water-sensitive stage there is, and 1.0 is what the table
+    # already gives its maize-crop equivalent, tasselling -- but it was
+    # undeclared, and a default that happens to be the top of the range
+    # biases damage upward wherever a stage name is missing. Declaring it
+    # changes no behaviour and makes the lookup strict (see shocks.py).
+    flowering: 1.0
     grain_filling: 0.95
     maturity: 0.7
     harvest: 0.5
@@ -234,7 +507,19 @@ behaviour:
 # System Dynamics layer -- slow stocks only
 # ---------------------------------------------------------------------------
 sd:
-  dt_years: 0.5
+  # NOTE: every rate in this section is expressed PER YEAR. One model step
+  # advances the SD layer by 1/`meta.seasons_per_year` of a year, which is the
+  # sole authority for the timestep.
+  #
+  # A `dt_years: 0.5` key used to sit here duplicating that, and nothing read
+  # it -- SDState.step takes its timestep as an argument and model.step passes
+  # the computed value. It came back inert in the v0.5.0 structural audit and
+  # was removed in v0.5.1. It agreed with the computed value only because both
+  # happened to be 0.5, the same agrees-by-luck duplication as the two copies
+  # of `unit_capacity_mu_per_day` and the two copies of the stress-shift
+  # coefficients. An earlier attempt kept the key and asserted agreement; that
+  # broke seven tests which legitimately vary seasons_per_year, so the
+  # duplication was removed at the root instead.
   stocks:
     government_budget:
       initial: 5.0e7
@@ -244,12 +529,85 @@ sd:
     service_capacity:
       # Capacity is initialised from a COVERAGE RATIO rather than an absolute
       # unit count, so the queue binds at a realistic level whatever the
-      # simulated population size. 0.55 = capacity to serve 55 per cent of
+      # simulated population size. 1.18 = capacity to serve 118 per cent of
       # total modelled area inside one critical operating window.
-      initial_capacity_coverage: 0.55
+      #
+      # BASIS (restated v0.4.8): an EXTERNAL machine count, not an internal
+      # equilibrium target.
+      #
+      # I2 P11/P66 reports 291 subsidised tractors, transplanters and
+      # harvesters under live monitoring across the 260,000 mu of I2 P10/P65.
+      # Coverage of 1.18 implies 306,800 mu of seasonal capacity there, which
+      # over 291 machines is 1,054 mu each per season, or about 88 mu per
+      # machine per day across the 12-day window. A combine covers roughly
+      # 50-150 mu/day, so the implied rate sits inside the plausible range for
+      # harvest-class machinery. The check is ONE-SIDED and the residual runs
+      # the reassuring way: 291 counts only the subsidised fleet, while
+      # I2 P165 describes migrant fleets that I2 P167/P171 say never join the
+      # platform, so true capacity exceeds 291 machines and 1.18 is easier to
+      # reach than the arithmetic implies.
+      #
+      # WHY NOT THE FULFILMENT TARGET USED IN v0.4.2-0.4.7. That calibration
+      # targeted plains peak fulfilment at 0.94, inferred from the 94-98 per
+      # cent mechanisation figures. It stopped working once the
+      # operating-entity tail was added, and the failure mode is worth
+      # recording because it is invisible unless you sweep the population
+      # size as well as the parameter:
+      #
+      #   plains peak fulfilment, by coverage and n_farmers
+      #     coverage    n=150    n=300    n=500
+      #         1.18    0.889    0.965    0.984
+      #         1.30    0.919    0.997    0.997
+      #         1.42    0.899    1.000    0.995
+      #
+      # At production scale the quantity is SATURATED -- 0.98 to 1.00 for any
+      # coverage at or above about 0.9, so the 0.94 target is not reachable
+      # and the parameter is unidentified against it. At the 150-farmer size
+      # the tests use it is NON-MONOTONIC, i.e. noise-dominated, because the
+      # heavy-tailed area distribution gives a small sample high variance in
+      # total area. Calibrating on it therefore fitted sampling noise at one
+      # scale and nothing at all at another.
+      #
+      # At n=500 the only quantity still responding to coverage is WAITING
+      # TIME (peak wait 5.37 / 3.40 / 2.57 days at coverage 0.90 / 1.18 /
+      # 1.45), and waiting time is what validation target V4 tests -- so
+      # calibrating on it would restore exactly the circularity that
+      # docs/05 section 6A removed. Hence the external machine count.
+      #
+      # SUBSTANTIVE CONSEQUENCE, which belongs in any write-up: at production
+      # scale with this population, service capacity is NOT a binding
+      # constraint on delivery in the plains. Between 96 and 100 per cent of
+      # requests are met at any coverage in range. What capacity buys is
+      # shorter DELAY, not more delivery, and delay reaches adoption only
+      # through the 0.06-per-day term in access cost. That is why adding
+      # capacity to a voucher barely improves on the voucher alone.
+      initial_capacity_coverage: 1.18
       initial_units: 90
       unit_capacity_mu_per_day: 300.0
       depreciation_rate: 0.10
+      # Share of annual wear that operators replace out of revenue. Set in
+      # v0.4.1 after interview validation target V4 failed. With this at 0,
+      # the BASELINE fleet fell to about half its initial size over twelve
+      # seasons, so "no new policy" quietly meant "the service sector
+      # shrinks by half", which no informant describes and which flattered
+      # every capacity policy it was compared against. 0.85 leaves a slow
+      # net decline rather than a stationary fleet, because nobody reported
+      # a fully self-renewing rural machinery stock either.
+      fleet_replacement_share: 0.85
+      # Share of capacity that relocates towards last season's demand.
+      # I2 P165: fleets from Anhui, Henan and Jiangsu follow the busy
+      # season from province to province, with their own repair convoy.
+      # I2 P167/P171: only part of that fleet is reachable through any one
+      # platform, which is why this is well below 1. At 0 -- the pre-0.4.1
+      # behaviour -- capacity was pinned to randomly drawn fleet weights
+      # unrelated to where demand was, leaving roughly a third of it idle
+      # while other providers were capped at a 30-day wait.
+      capacity_mobility: 0.60
+      # Weight on the current season in the demand signal that mobility
+      # follows. 1.0 = chase last season alone, which is a one-period-lag
+      # control rule and oscillates against the convex wait function: the
+      # mean wait swung between 5 and 28 days on a demand range of only 1.3x.
+      demand_signal_smoothing: 0.45
       commissioning_lag_years: 0.5
       utilisation_ceiling: 0.85
     capable_farmers:
@@ -300,6 +658,46 @@ sd:
 # ---------------------------------------------------------------------------
 # Scenarios
 # ---------------------------------------------------------------------------
+# ---------------------------------------------------------------------------
+# UNREAD-CONFIGURATION AUDIT (closed at v0.4.9)
+# ---------------------------------------------------------------------------
+# Every key across the five config files was checked against the source for a
+# reader. A key that is declared and never read is worse than a missing key,
+# because the file then documents behaviour the model does not have, and any
+# reader -- including the next audit -- takes the declaration at face value.
+#
+# MADE LIVE in v0.4.9:
+#   failure_rate_annual, repair_delay_days_prior  -> equipment_failure below
+#   requires_water_source                          -> agents.py, both gates
+#   congestion_sensitive                           -> model._congestion_sensitive
+#   mountain_allocation_share                      -> model._allocate_capacity_uphill
+#   false_alarm_penalty                            -> model._false_alarm_rate
+#
+# DELIBERATELY DESCRIPTIVE, with the reason:
+#   typical_duration_days, outage_duration_days
+#       Disruption durations in days. The model steps in seasons and carries
+#       shock intensity through severity and availability multipliers, so a
+#       duration has nowhere to enter without a within-season time base the
+#       model does not have. They record the empirical hazard for the data
+#       chain and for anyone re-timing the model.
+#   liquidity_stress_elasticity, risk_aversion_shift (on D4)
+#       D4 (input-price shock) was moved OUT of the modelled set in the
+#       Aug-2026 scope revision and carries its own `why_deferred`. These are
+#       unread because the whole disruption is. Note that risk_aversion_shift
+#       0.08 equals stress_shift.input_price_shock above, which is the same
+#       dormant channel stated in the place the model would read it from;
+#       the two must be changed together if D4 is reinstated.
+#   capex_per_farm: 0.0 (T1), liquidity_floor: 0.0 (exit_rule)
+#       Both are zero, so reading them would change nothing at the declared
+#       value. They are retained because they mark where a non-zero value
+#       would attach: a fixed onboarding charge for the information
+#       subscription, and a liquidity-based exit trigger.
+#   validity_days: 180 (P2)
+#       A voucher expiry. The model bills vouchers within the season they are
+#       used, and 180 days spans the season the voucher is issued in either
+#       way, so at the declared value the constraint never binds. It would
+#       need a voucher stock per farmer to bind at shorter values.
+
 scenarios:
   - key: baseline
     label: No new policy
@@ -312,10 +710,11 @@ scenarios:
     instruments: {P2: {voucher_value_per_mu: 6.0}}
   - key: voucher_plus_capacity
     label: Voucher plus service capacity expansion
-    instruments: {P2: {voucher_value_per_mu: 6.0}, P3: {new_centres_per_year: 30}}
+    instruments: {P2: {voucher_value_per_mu: 6.0},
+                  P3: {coverage_added_per_year: 0.05}}
   - key: training_maintenance
-    label: Training plus maintenance guarantee
-    instruments: {P4: {slots_per_year: 6000, followup_support: true}}
+    label: Training plus skills follow-up
+    instruments: {P4: {share_of_farmers_per_year: 0.35, followup_support: true}}
   - key: warning_response
     label: Warning plus reserved emergency capacity
     instruments: {P5: {lead_time_gain_days: 1.0, reserved_capacity_share: 0.2}}
@@ -329,6 +728,6 @@ scenarios:
     label: Integrated package under a fixed budget
     instruments:
       P2: {voucher_value_per_mu: 4.0}
-      P3: {new_centres_per_year: 20}
-      P4: {slots_per_year: 4000, followup_support: true}
+      P3: {coverage_added_per_year: 0.035}
+      P4: {share_of_farmers_per_year: 0.25, followup_support: true}
       P5: {reserved_capacity_share: 0.15}

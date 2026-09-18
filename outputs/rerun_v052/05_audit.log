@@ -1,0 +1,89 @@
+﻿============================================================================
+MODEL AND DATA AUDIT
+============================================================================
+
+[A1] configuration coverage
+  declared keys checked : 379
+  never read by code    : 58
+    - disruptions.yaml       calibrated_on
+    - disruptions.yaml       decision_date
+    - disruptions.yaml       liquidity_stress_elasticity
+    - disruptions.yaml       outage_duration_days
+    - disruptions.yaml       region
+    - disruptions.yaml       risk_aversion_shift
+    - disruptions.yaml       scope_change_2026_08
+    - disruptions.yaml       spatial_correlation_estimated
+    - disruptions.yaml       tier1_rationale
+    - disruptions.yaml       typical_duration_days
+    - interview_profiles.yaml interview_high
+    - interview_profiles.yaml interview_low
+    - interview_profiles.yaml t3_labour_prior
+    - model_params.yaml      abm_to_sd
+    - model_params.yaml      contract_diversification
+    - model_params.yaml      covariates_not_implemented
+    - model_params.yaml      debt_ratio
+    - model_params.yaml      distribution
+    - model_params.yaml      flowering
+    - model_params.yaml      grain_filling
+    - model_params.yaml      harvest_month
+    - model_params.yaml      jointing
+    - model_params.yaml      liquidity_floor
+    - model_params.yaml      maturity
+    - model_params.yaml      owned_by_abm
+
+[A2] hard-coded numeric literals in behavioural code
+  literals flagged: 194
+file
+agents.py     44
+model.py     128
+sd.py         14
+shocks.py      8
+
+[A3] sensitivity analysis (this takes a few minutes)
+             parameter     module  max_effect_pct             drives
+     capacity coverage         sd          212.74     mean_wait_days
+      T3 service price technology           56.52     mean_wait_days
+        gamma provider   contract           56.47 effective_use_rate
+    provider risk mean       risk           35.65 effective_use_rate
+       social learning  behaviour           32.19     mean_wait_days
+        learning decay  behaviour           31.09     mean_wait_days
+    routine benefit T3 technology           30.08    mitigation_rate
+  hazard learning rate  behaviour           26.26     mean_wait_days
+       T2 capex per mu technology           25.47     mean_wait_days
+       logit scale tau  behaviour           23.97     mean_wait_days
+      shirk multiplier   contract           23.45 effective_use_rate
+          eta T3 flood technology           23.21    mitigation_rate
+          eta T1 flood technology           23.18     mean_wait_days
+      verifiability T3   contract           20.00     mean_wait_days
+        U_min provider   contract           19.51 effective_use_rate
+    routine benefit T2 technology           16.09     mean_wait_days
+non-power outage share       loss            8.57    mitigation_rate
+      farmer risk mean       risk            7.56     mean_wait_days
+        max mitigation       loss            0.03    mitigation_rate
+          stress decay       risk            0.00          effort_T3
+        eta T2 drought technology            0.00          adopt_any
+
+[A4] Monte Carlo stability
+ n_reps               ranking_by_mitigation          top_scenario  top_mitigation  sem_top  cv_pct
+      1 voucher > voucher_plus_c > baseline               voucher          0.0858      NaN     NaN
+      2 voucher_plus_c > voucher > baseline voucher_plus_capacity          0.0943   0.0089  9.4478
+      3 voucher_plus_c > voucher > baseline voucher_plus_capacity          0.1008   0.0083  8.2420
+      4 voucher_plus_c > voucher > baseline voucher_plus_capacity          0.1106   0.0114 10.3240
+      5 voucher_plus_c > voucher > baseline voucher_plus_capacity          0.1044   0.0108 10.2939
+      6 voucher_plus_c > voucher > baseline voucher_plus_capacity          0.0934   0.0141 15.0666
+      7 voucher_plus_c > voucher > baseline voucher_plus_capacity          0.0881   0.0130 14.8107
+      8 voucher_plus_c > voucher > baseline voucher_plus_capacity          0.0843   0.0119 14.1398
+
+[A5] extreme-condition tests
+                             test                                    expected  adopt_T3  effort_T3  mitigation  wait_days   loss  income  exit_rate
+                 No shocks at all                  zero loss, zero mitigation    0.4789     0.6510      0.0000      3.632 0.0000 64964.0        0.0
+                  Every season D3                   high loss, low mitigation    0.4011     0.6609      0.0235      2.952 0.2773 38976.2        0.0
+          Technology efficacy = 0 mitigation = 0; adoption falls but persists    0.3200     0.7021      0.0000      2.638 0.2832 38152.3        0.0
+               Technology is free          adoption near ceiling, queue binds    0.4778     0.6483      0.0322      7.739 0.2747 40399.7        0.0
+       Unlimited service capacity                             wait -> minimum    0.4289     0.7488      0.0287      1.000 0.2758 39173.5        0.0
+              No service capacity  wait at ceiling, service adoption unusable    0.1478     0.2458      0.0004     30.000 0.2831 38298.7        0.0
+             No monitoring at all          effort falls to the shirking floor    0.3678     0.4078      0.0136      2.819 0.2798 38669.3        0.0
+Zero budget with subsidy scenario                  instrument rations to zero    0.4011     0.6609      0.0235      2.952 0.2773 38976.2        0.0
+
+Outputs -> C:\Users\3054109\OneDrive - Queen's University Belfast\Model building\sichuan\smartagri_sichuan\outputs\audit
+Runtime: 1023s

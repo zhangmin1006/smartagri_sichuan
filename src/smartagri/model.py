@@ -74,6 +74,14 @@ class SeasonRecord:
     reliability: float
     trust: float
     capable_share: float
+    # Service fulfilment: area actually worked as a share of area requested.
+    # Added in v0.4.2 so capacity can be calibrated on delivery rather than
+    # on wait days, which depend on the entirely unsourced coefficients in
+    # SDState.wait_days_for_capacity. Fulfilment is the quantity the
+    # mechanisation evidence speaks to (I2 P19/P135, I3 P106, I4 P17).
+    service_requested_mu: float = 0.0
+    service_served_mu: float = 0.0
+    fulfilment_rate: float = float("nan")
     recovery_seasons_mean: float = float("nan")
     extras: dict = field(default_factory=dict)
 
@@ -137,6 +145,23 @@ class SmartAgriModel:
 
         from .sd import SDState
         self.sd = SDState.from_config(p)
+
+        # The SD timestep is 1/seasons_per_year, passed to SDState.step, and
+        # `meta.seasons_per_year` is its SOLE authority. `sd.dt_years` used to
+        # sit in config duplicating it, unread, and came back inert in the
+        # v0.5.0 structural audit for that reason. It has been deleted rather
+        # than policed.
+        #
+        # The first attempt at this asserted that the two agreed, which broke
+        # seven tests that legitimately vary `seasons_per_year` over {1, 3, 4}
+        # while leaving the documentation key at its file value. That was the
+        # wrong trade: an assertion that rejects valid parameter variation
+        # costs more than the stale comment it guards against, and the real
+        # defect was the duplication itself -- the same agrees-by-luck pattern
+        # as the two copies of `unit_capacity_mu_per_day` and the two copies
+        # of the stress-shift coefficients. Removing the second copy fixes it
+        # at the root; every SD rate in the config is per YEAR, and a reader
+        # needs `seasons_per_year` to interpret them, which is one lookup.
 
         self.counties = {c["id"]: c for c in p["population"]["counties"]}
         self._build_population(n_farmers)
@@ -292,23 +317,48 @@ class SmartAgriModel:
                     f.service_distance = float(max(0.0,
                                                    f.service_distance * (1.0 - reach)))
 
+    def _congestion_sensitive(self, tech: str) -> bool:
+        """Does this bundle consume dispatched machinery capacity?
+
+        Read from technologies.yaml rather than hardcoded, so that adding a
+        bundle does not require editing three call sites in model.step.
+        """
+        return bool(self.tech_spec[tech]["model"].get("congestion_sensitive",
+                                                      False))
+
     def _sync_provider_capacity(self) -> None:
         """Distribute the SD capacity stock across heterogeneous providers.
 
         Provider fleet weights preserve cross-provider heterogeneity, while
         their capacities sum exactly to the SD layer's available stock.  This
         prevents both global pooling and accidental capacity inflation.
+
+        Fleet weights alone are drawn at random and have no relation to where
+        demand is, which produced the defect interview validation target V4
+        caught: aggregate utilisation of 0.655, comfortably below the knee of
+        the wait function, while individual providers sat at 1.67 and were
+        capped at a 30-day wait and roughly a third of all capacity took no
+        orders at all. Machinery is mobile. I2 P165 describes fleets from
+        Anhui, Henan and Jiangsu driving to whichever province is in its busy
+        season, with a repair convoy behind them; I2 P171 explains why only
+        part of that fleet is reachable through any one platform. `mobility`
+        is therefore partial: that share of capacity chases the previous
+        season's orders, the rest stays with the incumbent local fleet.
         """
         if not getattr(self, "providers", None):
             return
-        total_weight = sum(max(pr.capacity_weight, 1e-9)
-                           for pr in self.providers)
-        for pr in self.providers:
-            pr.units = max(
-                1e-6,
-                self.sd.capacity_units * max(pr.capacity_weight, 1e-9)
-                / total_weight,
-            )
+        weights = np.array([max(pr.capacity_weight, 1e-9)
+                            for pr in self.providers], dtype=float)
+        share = weights / weights.sum()
+        mobility = float(self.cfg["params"]["sd"]["stocks"]["service_capacity"]
+                         .get("capacity_mobility", 0.0))
+        if mobility > 0.0:
+            recent = np.array([max(pr.demand_signal, 0.0)
+                               for pr in self.providers], dtype=float)
+            if recent.sum() > 0.0:
+                share = (1.0 - mobility) * share + mobility * (recent / recent.sum())
+        for pr, s in zip(self.providers, share):
+            pr.units = max(1e-6, self.sd.capacity_units * float(s))
 
     def _provider_by_id(self, uid: int) -> ServiceProvider | None:
         return next((pr for pr in self.providers if pr.uid == uid), None)
@@ -342,6 +392,14 @@ class SmartAgriModel:
         p = self.cfg["params"]
         ra = p["risk_attitude"]
         rng = self.rng
+        # Cooperative penetration. Hardcoded as `0.28 + 0.25 * service_density`
+        # until v0.5.1, so the one lever that actually controls how much of the
+        # population is organised was invisible to both the unread-key test and
+        # the structural audit, while `n_cooperatives` -- which is only a
+        # presence gate -- sat in config doing nothing.
+        _coop_cfg = (p["population"].get("cooperative", {}) or {})
+        _coop_base = float(_coop_cfg.get("membership_base", 0.28))
+        _coop_dens = float(_coop_cfg.get("membership_density_coef", 0.25))
 
         # -- farmers ---------------------------------------------------
         self.farmers: list[Farmer] = []
@@ -352,14 +410,39 @@ class SmartAgriModel:
                                              for c in self.counties.values())
         for cid, c in self.counties.items():
             n = max(1, int(round(c["n_farmers"] * scale)))
+            oe = p["population"].get("operating_entities", {}) or {}
+            oe_on = bool(oe.get("enabled", False))
+            oe_share = (float(oe.get("share_by_terrain", {})
+                              .get(c["terrain"], 0.0)) if oe_on else 0.0)
+            oe_mean = float(oe.get("mean_area_mu_by_terrain", {})
+                            .get(c["terrain"], 0.0))
             for _ in range(n):
-                area = float(np.clip(rng.lognormal(
-                    np.log(max(c["mean_area_mu"], 0.5)), 0.55), 0.5, 400.0))
+                # Bimodal by design: most decision units are households, a
+                # minority are operating entities of the scale I2 P10/P65
+                # reports. Guarded so that a disabled tail consumes no random
+                # numbers and leaves every existing seeded result identical.
+                is_entity = False
+                if oe_share > 0.0 and oe_mean > 0.0:
+                    is_entity = bool(rng.random() < oe_share)
+                if is_entity:
+                    area = float(np.clip(
+                        rng.lognormal(np.log(oe_mean),
+                                      float(oe.get("sigma", 0.75))),
+                        1.0, float(oe.get("max_area_mu", 8000.0))))
+                else:
+                    area = float(np.clip(rng.lognormal(
+                        np.log(max(c["mean_area_mu"], 0.5)), 0.55), 0.5, 400.0))
                 edu = float(np.clip(rng.normal(7.5, 3.0), 0, 16))
                 age = float(np.clip(rng.normal(52, 11), 20, 80))
-                coop = bool(rng.random() < 0.28 + 0.25 * c["service_density"])
+                coop = bool(rng.random()
+                            < _coop_base
+                            + _coop_dens * c["service_density"])
+                # The `+ 0.06 * coop` term that used to sit in this
+                # expression was a cooperative literacy premium duplicating
+                # `population.cooperative.literacy_bonus`, which was itself
+                # dead. It is applied once, from config, after the draw.
                 lit = float(np.clip(
-                    rng.beta(2.2, 3.2) + 0.02 * (edu - 7.5) + 0.06 * coop,
+                    rng.beta(2.2, 3.2) + 0.02 * (edu - 7.5),
                     0.02, 0.98))
                 wealth = float(np.clip(rng.lognormal(np.log(40000 + 900 * area),
                                                      0.5), 4000, 5e6))
@@ -390,6 +473,22 @@ class SmartAgriModel:
                            * (prior_loss - float(_plp["centre"])))
                 c_risk = float(np.clip(c_risk, 0.08, 0.92))
 
+                # ---- DISCLOSURE SENSITIVITY --------------------------
+                # Who refuses to be observed, in the interview records:
+                # operators with proprietary practice worth protecting
+                # (I2 P207-P210, I1 P20), and larger operations with more
+                # at stake in compliance verification (I4 P26, I3 P186).
+                # Cooperative members already sit inside a shared-information
+                # structure, so they are less exposed. Shape is a documented
+                # prior; only the sign pattern comes from the interviews.
+                # Deterministic in already-drawn attributes, so it consumes
+                # no random numbers and leaves every existing seeded result
+                # bit-identical when the channel is off.
+                disclosure_sens = float(np.clip(
+                    0.40 + 0.45 * (lit - 0.5)
+                    + 0.10 * np.log(max(area, 1.0) / 10.0)
+                    - 0.10 * coop, 0.02, 0.98))
+
                 self.farmers.append(Farmer(
                     uid=uid, county=cid, terrain=c["terrain"], area_mu=area,
                     c_risk=c_risk, c_risk_base=c_risk,
@@ -397,6 +496,8 @@ class SmartAgriModel:
                     wealth=wealth, liquidity=liq,
                     education_years=edu, age_years=age, coop_member=coop,
                     digital_literacy=lit,
+                    disclosure_sensitivity=disclosure_sens,
+                    service_area_mu=area,
                     irrigation=bool(rng.random() < c["irrigation_share"]),
                     service_distance=float(np.clip(
                         1.0 - c["service_density"] + rng.normal(0, 0.12),
@@ -420,8 +521,21 @@ class SmartAgriModel:
             cid = cids[county_index]
             base = float(rng.beta(*ra["provider"]["params"]))
             lo, hi = ra["provider"]["support"]
-            c2 = float(np.clip(lo + base * (hi - lo), 0.06, 0.92))
+            c2 = lo + base * (hi - lo)
             fleet_weight = float(rng.integers(3, 12))
+            # Provider risk attitude carried NO covariates until v0.4.7,
+            # although four were declared, so c2 was a bare beta draw while
+            # farmer c1 took seven. That asymmetry sat inside the (c1, c2)
+            # pair the contract layer turns into contract form and effort.
+            # fleet_size is applied because the fleet weight already exists
+            # and already drives capacity; the other three declared
+            # coefficients have no attribute and no evidence behind them and
+            # stay explicitly not-implemented in config.
+            prov_cov = ra["provider"].get("covariates", {})
+            c2 += (float(prov_cov.get("fleet_size", 0.0))
+                   * (fleet_weight - float(ra["provider"].get(
+                       "fleet_size_centre", 7.0))))
+            c2 = float(np.clip(c2, 0.06, 0.92))
             self.providers.append(ServiceProvider(
                 uid=j, county=cid, c_risk=c2,
                 units=fleet_weight, capacity_weight=fleet_weight,
@@ -439,9 +553,22 @@ class SmartAgriModel:
             ))
 
         # -- cooperatives ----------------------------------------------
+        _co = (p["population"].get("cooperative", {}) or {})
         self.cooperatives = [
-            Cooperative(uid=k, county=cids[k % len(cids)])
+            Cooperative(uid=k, county=cids[k % len(cids)],
+                        access_discount=float(_co.get("access_discount", 0.0)),
+                        literacy_bonus=float(_co.get("literacy_bonus", 0.0)))
             for k in range(int(p["population"]["n_cooperatives"]))]
+        # Extension training reaches cooperatives as a matter of routine
+        # (I2 P181: 那些合作社...农业技术推广、培训都会做; I2 P46: many can
+        # already fly drones themselves). Applied once, deterministically,
+        # after the population draw, so it consumes no random numbers.
+        _lit_bonus = float(_co.get("literacy_bonus", 0.0))
+        if _lit_bonus > 0.0 and self.cooperatives:
+            for f in self.farmers:
+                if f.coop_member:
+                    f.digital_literacy = float(np.clip(
+                        f.digital_literacy + _lit_bonus, 0.0, 1.0))
         for f in self.farmers:
             if f.coop_member:
                 for co in self.cooperatives:
@@ -487,8 +614,15 @@ class SmartAgriModel:
         p = self.cfg["params"]
         rng = self.rng
         month = p["production"]["crop_calendar"]["critical_window_months"][0]
+        self._current_season = season
+        intensity = self._season_profile(season)
         active = [f for f in self.farmers if not f.exited]
         for f in active:
+            # Area needing a bought operation THIS season. Everything that
+            # touches the queue, the bill for capacity-consuming services and
+            # the realised routine benefit is measured on this, not on the
+            # farm's full area.
+            f.service_area_mu = f.area_mu * intensity
             f.service_paid = 0.0
             f.last_insurance_receipt = 0.0
             f.last_claim_amount = 0.0
@@ -537,6 +671,10 @@ class SmartAgriModel:
         # Draw the realised event before dispatch so P5's reserved emergency
         # capacity can actually respond to an actionable warning.  Adoption
         # still uses ex-ante beliefs because the draw occurs afterwards.
+        # Equipment breaks BEFORE the shock is drawn, so a farmer whose
+        # machine is down meets the season already degraded (I4 P30).
+        self._equipment_failure_rate = self._draw_equipment_failures(active, season)
+
         events = self.shockgen.draw_season(season, month, force=force_shocks)
         lead_gain = float(p5.get("lead_time_gain_days", 0.0) or 0.0)
         if lead_gain > 0:
@@ -559,11 +697,17 @@ class SmartAgriModel:
         for pr in self.providers:
             pr.reset_season()
         demand_mu = 0.0
+        demand_by_county: dict[str, float] = {cid: 0.0 for cid in self.counties}
         requests: list[tuple[Farmer, str]] = []
         for f in active:
             for t in TECHS:
-                if f.mode[t] == "service" and t in ("T2", "T3"):
-                    demand_mu += f.area_mu
+                # Which bundles consume machinery capacity is declared per
+                # bundle now (`congestion_sensitive`); it used to be a
+                # hardcoded ("T2", "T3") tuple while the flag sat unread.
+                if f.mode[t] == "service" and self._congestion_sensitive(t):
+                    demand_mu += f.service_area_mu
+                    demand_by_county[f.county] = (
+                        demand_by_county.get(f.county, 0.0) + f.service_area_mu)
                     requests.append((f, t))
         # First assign every request to a provider-specific market.  The same
         # provider ID is then used for capacity, effort, payment and revenue.
@@ -574,9 +718,19 @@ class SmartAgriModel:
                                      -float(r[0].coop_member)))
         for f, t in requests:
             pr = self._assign_provider(f, t, assigned_mu)
-            assigned_mu[pr.uid] += f.area_mu
+            assigned_mu[pr.uid] += f.service_area_mu
             provider_requests[pr.uid].append((f, t))
             f.provider_id[t] = pr.uid
+
+        # Remember where the work has been, so mobile capacity can follow it
+        # next season (see _sync_provider_capacity). Exponentially smoothed:
+        # a raw one-season signal makes the reallocation a lagged control
+        # rule that oscillates against the convex wait function.
+        alpha = float(self.cfg["params"]["sd"]["stocks"]["service_capacity"]
+                      .get("demand_signal_smoothing", 1.0))
+        for pr in self.providers:
+            pr.demand_signal = (alpha * assigned_mu[pr.uid]
+                                + (1.0 - alpha) * pr.demand_signal)
 
         wait_by_provider = {
             pr.uid: self.sd.wait_days_for_capacity(
@@ -600,9 +754,9 @@ class SmartAgriModel:
             capacity_left = pr.season_capacity_mu * (1.0 - reserved)
             unserved = []
             for f, t in provider_requests[pr.uid]:
-                if capacity_left >= f.area_mu:
-                    capacity_left -= f.area_mu
-                    pr.served_mu_season += f.area_mu
+                if capacity_left >= f.service_area_mu:
+                    capacity_left -= f.service_area_mu
+                    pr.served_mu_season += f.service_area_mu
                     f.served[t] = True
                     served_ids.add((f.uid, t))
                 else:
@@ -614,16 +768,25 @@ class SmartAgriModel:
             still_unserved = []
             for f, t in unserved:
                 if (emergency_eligible(f, t)
-                        and emergency_left >= f.area_mu):
-                    emergency_left -= f.area_mu
-                    pr.served_mu_season += f.area_mu
+                        and emergency_left >= f.service_area_mu):
+                    emergency_left -= f.service_area_mu
+                    pr.served_mu_season += f.service_area_mu
                     f.served[t] = True
                     served_ids.add((f.uid, t))
                 else:
                     still_unserved.append((f, t))
             for f, t in still_unserved:
-                pr.backlog_mu += f.area_mu
+                pr.backlog_mu += f.service_area_mu
         backlog = sum(pr.backlog_mu for pr in self.providers)
+        requested_mu = demand_mu
+        served_mu = sum(pr.served_mu_season for pr in self.providers)
+        fulfilment = (served_mu / requested_mu) if requested_mu > 1e-9 else float("nan")
+        fulfilment_by_terrain = {}
+        for terrain in ("plain", "hill", "mountain"):
+            req = sum(f.service_area_mu for f, t in requests if f.terrain == terrain)
+            got = sum(f.service_area_mu for f, t in requests
+                      if f.terrain == terrain and (f.uid, t) in served_ids)
+            fulfilment_by_terrain[terrain] = (got / req) if req > 1e-9 else float("nan")
 
         # -- 5. contracting: the Guo-Parlar-Zhang layer ----------------
         contract_mix = {"linear": 0, "concave": 0, "convex": 0,
@@ -637,14 +800,15 @@ class SmartAgriModel:
                     continue
                 pr = (self._provider_by_id(f.provider_id[t])
                       if mode == "service" else None)
-                if mode == "service" and t == "T1":
+                if mode == "service" and not self._congestion_sensitive(t):
                     # Information services do not consume machinery capacity.
                     if pr is None:
                         pr = self._assign_provider(
                             f, t, {x.uid: x.served_mu_season for x in self.providers})
                         f.provider_id[t] = pr.uid
                     f.served[t] = True
-                if mode == "service" and t in ("T2", "T3") and (f.uid, t) not in served_ids:
+                if (mode == "service" and self._congestion_sensitive(t)
+                        and (f.uid, t) not in served_ids):
                     f.effort[t] = 0.0            # requested but never served
                     f.state[t] = STATE_ACQUIRED
                     continue
@@ -671,7 +835,27 @@ class SmartAgriModel:
                     f.experience[t] = f.experience.get(t, 0) + 1
                     f.state[t] = STATE_USED
                     effort_by_tech[t].append(e_real)
-                    if e_real >= 0.6 and f.digital_literacy >= self.tech_spec[t][
+                    # Effort applied to a machine that was actually working.
+                    #
+                    # v0.4.9. Until this version equipment downtime reduced
+                    # delivered mitigation and routine benefit but could not
+                    # touch the state ladder, because promotion tested
+                    # realised effort and literacy only. That left the ladder
+                    # unable to represent the single most-cited failure mode
+                    # in the interview corpus: I3 P152's device that works
+                    # when installed, breaks after a period, and is then left
+                    # unmaintained (I3 P18, "设备后期运维没人管"). A farmer in
+                    # that position is precisely ACQUIRED-but-not-effectively-
+                    # used, which is the distinction the ladder exists to draw.
+                    #
+                    # Downtime scales the effort test rather than gating it,
+                    # so no new threshold is invented; realised EFFORT itself
+                    # is left alone, because effort is the agent's choice
+                    # variable in the principal-agent core and multiplying it
+                    # by an exogenous availability factor would conflate
+                    # choosing to work with being able to.
+                    applied = e_real * (1.0 - float(f.failure_downtime.get(t, 0.0)))
+                    if applied >= 0.6 and f.digital_literacy >= self.tech_spec[t][
                             "model"]["digital_literacy_threshold"]:
                         f.state[t] = STATE_EFFECTIVE
         for pr in self.providers:
@@ -767,9 +951,13 @@ class SmartAgriModel:
                     # without changing any reported quantity. Contract
                     # curvature still acts where it is identified: through
                     # b(e) and the effort level e*.
-                    gross_bill = price * f.area_mu
+                    # T1 is an annual subscription levied on the whole farm
+                    # whatever the season; T2/T3 are bought per operation, so
+                    # they bill on the area actually worked.
+                    bill_area = f.area_mu if t == "T1" else f.service_area_mu
+                    gross_bill = price * bill_area
                     voucher = min(gov_terms["voucher_per_mu"], price) * min(
-                        f.area_mu, gov_terms["voucher_max_mu"])
+                        bill_area, gov_terms["voucher_max_mu"])
                     if gov_terms["voucher_targeting"] == "smallholder" and f.area_mu > 30:
                         voucher = 0.0
                     if gov_terms["voucher_targeting"] == "mountain" and f.terrain != "mountain":
@@ -784,8 +972,15 @@ class SmartAgriModel:
                         pr.revenue_season += gross_bill
                 elif f.mode[t] == "own":
                     m = self.tech_spec[t]["model"]
-                    capex = (m.get("capex_per_mu", 0.0) * f.area_mu
-                             if t == "T2" else m.get("capex_own_per_unit", 0.0))
+                    # Selected by the capex key the bundle DECLARES, exactly
+                    # as agents.adoption_value now does. This site still had
+                    # the `t == "T2"` shorthand after that was fixed, and the
+                    # two must agree: the decision rule and the accounting
+                    # pricing the same machine differently is precisely the
+                    # disagreement the routine-benefit comment above warns of.
+                    capex = (m["capex_per_mu"] * f.area_mu
+                             if "capex_per_mu" in m
+                             else m.get("capex_own_per_unit", 0.0))
                     life = max(m.get("lifetime_years", 5), 1)
                     sub = min(capex * gov_terms["subsidy_rate"],
                               gov_terms["subsidy_cap"])
@@ -829,7 +1024,11 @@ class SmartAgriModel:
                 fit_t = min(1.0, float(tm["terrain_fit"].get(f.terrain, 1.0))
                             * float(getattr(self, "terrain_fit_bonus", {})
                                     .get(f.terrain, 1.0)))
-                routine_realised += rb * f.area_mu * fit_t * reliability[t]
+                routine_realised += (rb * f.service_area_mu * fit_t
+                                     * reliability[t]
+                                     * self._terrain_reliability(f.terrain)
+                                     * (1.0 - float(
+                                         f.failure_downtime.get(t, 0.0))))
 
             income = revenue - cost - paid + indemnity + routine_realised
             f.last_income = income
@@ -902,20 +1101,97 @@ class SmartAgriModel:
             "infrastructure_shock": infra_shock,
             "delivered_rate": delivered / n_active,
             "failure_rate": failures / n_active,
+            "equipment_failure_rate": getattr(self, "_equipment_failure_rate", 0.0),
         }
         p3 = self.instruments.get("P3", {})
         p4 = self.instruments.get("P4", {})
+        # P3 in COVERAGE units. `new_centres_per_year x units_per_centre` was
+        # left over from the absolute-unit-count stock and added 120 units a
+        # season to a stock of 1.85, i.e. unlimited capacity. See the P3 block
+        # in policies.yaml.
+        policy_units = (float(p3.get("coverage_added_per_year", 0.0))
+                        * self.total_area_mu
+                        / max(self.sd.unit_capacity_mu_per_day * 12.0
+                              * self.sd.utilisation_ceiling, 1e-9)
+                        / self.seasons_per_year)
+        # P3 declares `mountain_allocation_share` and NOTHING read it, so the
+        # instrument could not do the one thing its own `equity_flag:
+        # depends_on_allocation` says it does -- direct new capacity uphill,
+        # which is what I5 P31 says the mountains lack. That share of each
+        # season's commissioned units is now credited to providers whose home
+        # county is hill or mountain, in the same proportional-growth idiom
+        # _market_entry_units uses, so the next _sync_provider_capacity
+        # allocates the larger stock towards them.
+        self._allocate_capacity_uphill(
+            policy_units, float(p3.get("mountain_allocation_share", 0.0) or 0.0))
+        # P4 as a share of the ACTIVE population, and capped at it: the SD
+        # layer already caps delivery, so charging for the uncapped offer
+        # billed for training nobody received.
+        training_slots = min(
+            float(p4.get("share_of_farmers_per_year", 0.0))
+            * len(active) / self.seasons_per_year,
+            float(len(active)))
         sd_policy = {
-            "new_units_this_step": (p3.get("new_centres_per_year", 0)
-                                    * p3.get("units_per_centre", 8)
-                                    / self.seasons_per_year * self.pop_scale),
-            "training_slots_this_step": (p4.get("slots_per_year", 0)
-                                         / self.seasons_per_year * self.pop_scale),
+            "new_units_this_step": (policy_units
+                                    + self._market_entry_units(demand_by_county,
+                                                               sd_state)),
+            "training_slots_this_step": training_slots,
             "skill_gain": p4.get("skill_gain", 0.12),
             "followup_support": p4.get("followup_support", False),
         }
+        # Instruments P3, P4, P5 and P7 were free until v0.4.3, so four of the
+        # seven appeared on the Pareto frontier by construction. The
+        # interviews say operating and expansion money is the binding
+        # constraint (I3 P21/P121, I5 P29), which is the opposite of
+        # costless. Values come from policies.yaml `unit_costs` and are
+        # documented priors, not costings.
+        self.gov.spent_season += self._policy_delivery_cost(
+            season, policy_units, training_slots, sd_state)
         self.gov.spent_total += self.gov.spent_season
         new_sd = self.sd.step(1.0 / self.seasons_per_year, abm_feedback, sd_policy)
+
+        # -- SD -> ABM feedback (v0.5.0) -------------------------------
+        # Until v0.5.0 the two stocks below were advanced here, recorded, and
+        # read by nothing. See the `sd_coupling` block in model_params.yaml.
+        _cpl = self.cfg["params"].get("sd_coupling", {}) or {}
+        _pull = float(_cpl.get("institutional_trust_pull", 0.0) or 0.0)
+        if _pull > 0.0:
+            _anchor = float(new_sd["trust"])
+            for f in active:
+                f.trust = float(np.clip(
+                    f.trust + _pull * (_anchor - f.trust), 0.05, 0.95))
+        _ambient = float(_cpl.get("ambient_literacy_gain", 0.0) or 0.0)
+        if _ambient > 0.0:
+            _capable = float(new_sd["capable_share"])
+            for f in active:
+                # ONLY farmers who actually hold a technology.
+                #
+                # The first version of this applied the gain to every active
+                # farmer, which contradicts the passage it was built from.
+                # I3 P67 is about people who HAVE devices: 设备采了一大堆数据，
+                # 没有专业的人来解读，变不成农事决策 -- the devices gather a
+                # pile of data, nobody can interpret it, so it never becomes a
+                # farming decision. A farmer with no equipment gains nothing
+                # from ambient interpretive capacity because there is no data
+                # to interpret.
+                #
+                # It also had a distributional side-effect the corpus does not
+                # support. The `(1 - literacy)` term is gap-closing, so as
+                # written it gave the largest boost to the least literate --
+                # who are disproportionately non-adopters and cash-poor. That
+                # compressed the liquidity gradient in adoption and, under the
+                # near-saturated `fee_anchor` profile, inverted it: validation
+                # target V7 went from passing to failing with the top
+                # liquidity quartile above the bottom in only 3 of 10 paired
+                # seeds. I2 P24/P145/P171 are explicit that liquidity
+                # constrains adoption, so an equalising side-effect on that
+                # gradient is an artefact of the functional form, not a result.
+                if all(f.mode[t] == "none" for t in TECHS):
+                    continue
+                f.digital_literacy = float(np.clip(
+                    f.digital_literacy
+                    + _ambient * _capable * (1.0 - f.digital_literacy),
+                    0.0, 1.0))
 
         # Training raises literacy of a sample of farmers, and that gain
         # DECAYS without follow-up support. P4 declares
@@ -946,7 +1222,8 @@ class SmartAgriModel:
 
         rec = self._record(season, events, active, losses, incomes, avoided,
                            contract_mix, effort_by_tech, wait_days, backlog,
-                           new_sd)
+                           new_sd, requested_mu, served_mu, fulfilment,
+                           fulfilment_by_terrain)
         self.records.append(rec)
         self.gov.spent_season = 0.0
         return rec
@@ -991,6 +1268,9 @@ class SmartAgriModel:
             "policy": gov_terms,
             "population": {f.uid: f for f in self.farmers},
             "reliability": reliability,
+            "terrain_reliability_multiplier": self._terrain_reliability_map(),
+            "service_settlement": p.get("interview_assumptions", {}).get(
+                "service_settlement", {}),
             "verifiability": verifiability,
             "expected_wait_days": wait,
             # ADAPTIVE EXPECTATIONS. This was a hard-coded 0.6 while providers
@@ -1013,7 +1293,9 @@ class SmartAgriModel:
             "service_price": {
                 "T2": self.tech_spec["T2"]["model"]["opex_per_mu"] * 2.2,
                 "T3": self.tech_spec["T3"]["model"]["service_price_per_mu"],
-                "T1": self.tech_spec["T1"]["model"]["opex_per_mu"],
+                "T1": (self.tech_spec["T1"]["model"].get("opex_per_mu", 0.0)
+                       + self.tech_spec["T1"]["model"].get(
+                           "service_price_per_mu_annual", 0.0) / self.seasons_per_year),
             },
             "terrain_fit_bonus": getattr(self, "terrain_fit_bonus", {}),
             "access_cost_scale": float(fr.get("access_cost_scale", 260.0)),
@@ -1028,6 +1310,21 @@ class SmartAgriModel:
             "choice_rule": _require_softmax(p["behaviour"]["choice_rule"]),
             "softmax_temperature": float(p["behaviour"]["softmax_temperature"]),
             "quantise_step": float(p["contract"]["quantise_step"]),
+            # I3 P83. Zero when there are no cooperatives, so the channel is
+            # exactly neutral in a population without them.
+            "coop_access_discount": (
+                float((p["population"].get("cooperative", {}) or {})
+                      .get("access_discount", 0.0))
+                if getattr(self, "cooperatives", None) else 0.0),
+            # Declared in risk_attitude.farmer.stress_shift and, until the
+            # v0.5.0 structural audit, never passed to the function that
+            # consumes them -- which carried literals of the same value.
+            "stress_price_shift": float(
+                p["risk_attitude"]["farmer"]["stress_shift"]
+                .get("input_price_shock", 0.08)),
+            "stress_loss_shift": float(
+                p["risk_attitude"]["farmer"]["stress_shift"]
+                .get("recent_severe_loss", 0.06)),
             "gamma_provider": float(p["contract"]["gamma_provider"]),
             "gamma_farmer_selfuse": float(p["contract"]["gamma_farmer_selfuse"]),
             "u_min_scaling_with_demand": float(
@@ -1039,8 +1336,301 @@ class SmartAgriModel:
                 p["contract"]["verifiability"]["base_verifiability"]),
             "demand_pressure": {pr.uid: 0.0 for pr in self.providers},
             "price_stress": 0.0,
+            # Disclosure cost of being monitored. Empty dict = channel off,
+            # which reproduces every pre-0.4 result exactly.
+            "disclosure": p.get("interview_assumptions", {}).get(
+                "disclosure", {}),
+            "service_intensity": self._season_profile(
+                getattr(self, "_current_season", 1)),
             "rng": self.rng,
         }
+
+    def _policy_delivery_cost(self, season, policy_units, training_slots,
+                              sd_state) -> float:
+        """Fiscal cost of the instruments that were previously free.
+
+        P3 capacity, P4 training, P5 reserved capacity and P7 mountain
+        adaptation all had real effects and no budget line. Charging them is
+        what makes the cost-effectiveness comparison mean anything: before
+        this, "capacity expansion at one twelfth the cost of the subsidy"
+        compared a costed subsidy against an uncosted capacity programme.
+        """
+        uc = self.cfg["policy"].get("unit_costs", {}) or {}
+        cost = 0.0
+
+        # ---- P3: capacity commissioned this season ---------------------
+        if policy_units > 0:
+            cost += (policy_units * float(uc.get("capacity_unit_cny", 0.0))
+                     * float(uc.get("capacity_annualisation", 1.0)))
+
+        # ---- P4: training places, and the follow-up nobody funds --------
+        p4 = self.instruments.get("P4", {})
+        if training_slots > 0:
+            slot = float(uc.get("training_slot_cny", 0.0))
+            cost += training_slots * slot
+            if p4.get("followup_support", False):
+                cost += (training_slots * slot
+                         * float(uc.get("training_followup_multiplier", 0.0)))
+
+        # ---- P5: standby retainer on capacity held in reserve -----------
+        reserved = float(self.instruments.get("P5", {})
+                         .get("reserved_capacity_share", 0.0) or 0.0)
+        if reserved > 0:
+            reserved_mu = float(sd_state.get("season_capacity_mu", 0.0)) * reserved
+            price = float(self.tech_spec["T3"]["model"].get(
+                "service_price_per_mu", 0.0))
+            cost += (reserved_mu * price
+                     * float(uc.get("reserved_capacity_retainer_share", 0.0)))
+
+        # ---- P7: mountain adaptation, charged once in season 1 ----------
+        p7 = self.instruments.get("P7", {})
+        if p7 and season == 1:
+            points = float(p7.get("remote_service_points", 0.0) or 0.0)
+            cost += (points * self.pop_scale
+                     * float(uc.get("remote_service_point_cny", 0.0))
+                     * float(uc.get("remote_point_annualisation", 1.0)))
+            light = float(p7.get("light_equipment_share", 0.0) or 0.0)
+            if light > 0:
+                upland = sum(f.area_mu for f in self.farmers
+                             if f.terrain in ("hill", "mountain"))
+                cost += (upland * light
+                         * float(uc.get("light_equipment_cny_per_mu", 0.0)))
+        return float(cost)
+
+    def _draw_equipment_failures(self, active, season) -> float:
+        """Break equipment, per farmer and technology, for this season.
+
+        Returns the share of adopted technology-seasons that failed, which the
+        SD layer already consumes as `device failure counts`.
+
+        The hazard comes from `failure_rate_annual`, converted to this model's
+        season length the same way shock hazards are, and raised on hill and
+        mountain sites (I3 P18/P152). What a failure costs is the share of the
+        season the repair eats, from `repair_delay_days_prior`, stretched at
+        the peak because that is when the third party is slowest (I4 P30).
+        """
+        cfg = self.cfg["params"].get("equipment_failure", {}) or {}
+        for f in active:
+            for t in TECHS:
+                f.failure_downtime[t] = 0.0
+        if not cfg.get("enabled", False):
+            return 0.0
+
+        spy = max(int(self.seasons_per_year), 1)
+        terrain_mult = cfg.get("terrain_multiplier", {}) or {}
+        season_days = float(cfg.get("season_days", 120.0))
+        default_repair = float(cfg.get("default_repair_days", 7.0))
+        peak_mult = float(cfg.get("peak_repair_multiplier", 1.0))
+        at_peak = self._season_profile(season) >= 1.0 - 1e-9
+
+        unrepaired = float(cfg.get("unrepaired_share", 0.0) or 0.0)
+
+        failures = exposed = 0
+        for f in active:
+            for t in TECHS:
+                spec_m = self.tech_spec[t]["model"]
+                if (f.mode[t] == "none"
+                        or (f.mode[t] != "own"
+                            and not spec_m.get("farm_installed", False))):
+                    # Dropping the bundle -- or moving to a dispatched
+                    # service, where the machine is not the farmer's -- is
+                    # how abandoned equipment stops being the farmer's
+                    # problem. Nothing else clears the flag.
+                    f.permanently_failed[t] = False
+                    f.failure_downtime[t] = 0.0
+                    continue
+                if f.permanently_failed[t]:
+                    # Never repaired. It does not get re-drawn and it does
+                    # not recover (I3 P18, I3 P180).
+                    f.failure_downtime[t] = 1.0
+                    exposed += 1
+                    failures += 1
+                    continue
+                m = self.tech_spec[t]["model"]
+                annual = float(m.get("failure_rate_annual", 0.0))
+                if annual <= 0.0:
+                    continue
+                # Only equipment the FARMER holds can fail on the farmer's
+                # side: kit they own, or kit installed at the farm whoever
+                # operates it (T2 sensors -- I3 P18/P152). A dispatched
+                # operating service is the provider's machine; if it breaks
+                # the farmer books another, and that is provider capacity,
+                # which the queue already models. Charging it here as well
+                # would count one breakdown in two places.
+                if f.mode[t] != "own" and not m.get("farm_installed", False):
+                    continue
+                exposed += 1
+                p_season = 1.0 - (1.0 - min(annual, 0.999)) ** (1.0 / spy)
+                p_season *= float(terrain_mult.get(f.terrain, 1.0))
+                if self.rng.random() >= min(p_season, 0.95):
+                    continue
+                failures += 1
+                if self.rng.random() < unrepaired:
+                    f.permanently_failed[t] = True
+                    f.failure_downtime[t] = 1.0
+                    continue
+                days = float(m.get("repair_delay_days_prior", default_repair))
+                if at_peak:
+                    days *= peak_mult
+                f.failure_downtime[t] = float(np.clip(days / season_days,
+                                                      0.0, 1.0))
+        return float(failures / exposed) if exposed else 0.0
+
+    def _season_profile(self, season: int) -> float:
+        """Operational intensity for this season: share of area needing work.
+
+        See the `season_profile` block in model_params.yaml. Returns 1.0 --
+        pre-0.4.2 behaviour -- unless the profile is declared and its length
+        matches seasons_per_year, so the seasons_per_year parametrisation in
+        the fee tests is unaffected.
+
+        The critical-window month is deliberately NOT varied here; doing so
+        would halve realised shock frequency, because annual hazard is
+        converted to per-season assuming every season is in-window.
+        """
+        cal = self.cfg["params"]["production"]["crop_calendar"]
+        profile = cal.get("season_profile") or []
+        if len(profile) != self.seasons_per_year:
+            return 1.0
+        entry = profile[(int(season) - 1) % len(profile)]
+        return float(np.clip(entry.get("service_intensity", 1.0), 0.0, 1.0))
+
+    def _terrain_reliability_map(self) -> dict:
+        """Regional reliability multipliers, discounted for double counting.
+
+        `terrain_fit` in technologies.yaml and the interview-derived
+        `terrain_reliability_multiplier` were multiplied as though they were
+        independent penalties. They are not. I3 P18 lists their causes in one
+        breath -- fragmented plots, weak rural power and network, unstable
+        signal in remote production areas -- and I5 P18/P40 does the same, so
+        the slope and fragmentation already priced into terrain fit are part
+        of why the signal is poor. The first calibration note flagged exactly
+        this risk: "correlation between terrain fit and signal reliability is
+        unmeasured and may make the combined high-constraint case too
+        pessimistic". Interview validation target V9 turned that warning into
+        a measurement -- hill adoption collapsed to 0.10-0.15 even after the
+        queue was fixed.
+
+        `terrain_penalty_overlap` is the share of the regional penalty
+        already carried by terrain fit; the multiplier is raised to
+        (1 - overlap) so that 0 reproduces the old independent product and 1
+        removes the extra penalty entirely. It is an unmeasured structural
+        assumption, not an estimate, and it is the honest place to put the
+        uncertainty rather than leaving it implicit in a product.
+        """
+        assumptions = self.cfg["params"].get("interview_assumptions", {})
+        raw = assumptions.get("terrain_reliability_multiplier", {}) or {}
+        overlap = float(np.clip(
+            assumptions.get("terrain_penalty_overlap", 0.0), 0.0, 1.0))
+        if not raw or overlap <= 0.0:
+            return dict(raw)
+        return {k: float(max(v, 1e-9) ** (1.0 - overlap)) for k, v in raw.items()}
+
+    def _terrain_reliability(self, terrain: str) -> float:
+        return float(self._terrain_reliability_map().get(terrain, 1.0))
+
+    def _allocate_capacity_uphill(self, policy_units: float,
+                                  share: float) -> float:
+        """Tilt P3's commissioned capacity towards hill and mountain counties.
+
+        Returns the units redirected, for tests and reporting. `share` is the
+        fraction of this season's new units credited to upland providers; the
+        remainder is distributed by the existing weights. With share = 0 (or
+        no upland providers) this is a no-op, which is the pre-v0.4.9
+        behaviour.
+        """
+        if policy_units <= 0.0 or share <= 0.0:
+            return 0.0
+        if not getattr(self, "providers", None):
+            return 0.0
+        upland = [pr for pr in self.providers
+                  if self.counties[pr.county]["terrain"] in ("hill", "mountain")]
+        if not upland:
+            return 0.0
+        units = sum(max(pr.units, 0.0) for pr in upland)
+        if units <= 0.0:
+            return 0.0
+        new = share * policy_units
+        factor = (units + new) / units
+        for pr in upland:
+            pr.capacity_weight *= factor
+        return float(new)
+
+    def _market_entry_units(self, demand_by_county: dict, sd_state: dict) -> float:
+        """Commercial capacity entering in response to demand, per season.
+
+        Service capacity previously grew ONLY when policy P3 built it, so the
+        model could not represent the mechanism every operator interview
+        describes: capacity is a commercial entry decision that requires
+        scale before it happens. I2 P39/P40/P167 states it directly -- fixed
+        costs cannot be spread until volume arrives, so upstream and
+        downstream service providers stay off the platform and the flexible
+        machinery fleet stays in the offline market (I2 P41/P165/P171).
+        I5 P31 gives the mirror image: in mountain terrain the cost of
+        covering dispersed holdings keeps the service ecosystem thin, and
+        tea income of 2000-3000 CNY/mu leaves nothing to pay with. I3 P189
+        reports operators unwilling to tailor a solution before a project is
+        certain.
+
+        The rule below creates the reinforcing loop that implies -- adoption
+        raises demand, demand draws in capacity, capacity shortens the queue,
+        the shorter queue raises adoption -- together with the low-level trap
+        that the interviews actually observe, because entry does nothing at
+        all until demand clears a viability floor.
+
+        Entry is evaluated PER COUNTY, not for the province as a whole, and
+        the entering capacity is credited to the county that attracted it by
+        raising its providers' share of the capacity stock. A single national
+        floor cannot express what I5 P31 reports: it is precisely where
+        holdings are dispersed and incomes are low that no provider appears,
+        while the plains attract more than they need. Entry is gross of the
+        depreciation the SD layer already applies.
+
+        Every coefficient is an analyst-selected structural assumption. The
+        interviews establish that the threshold EXISTS and where it binds,
+        not its numerical value.
+        """
+        cfg = self.cfg["params"].get("interview_assumptions", {}).get(
+            "provider_entry", {})
+        rate = float(cfg.get("entry_rate", 0.0))
+        if rate <= 0.0 or not getattr(self, "providers", None):
+            return 0.0
+        trigger = float(cfg.get("entry_trigger_utilisation", 0.85))
+        floor = float(cfg.get("min_viable_demand_mu", 0.0)) * self.pop_scale
+        share_cap = float(cfg.get("max_entry_share_per_season", 0.10))
+        per_unit_mu = (self.sd.unit_capacity_mu_per_day * 12.0
+                       * self.sd.utilisation_ceiling)
+
+        home = {}
+        for pr in self.providers:
+            home.setdefault(pr.county, []).append(pr)
+
+        total_new = 0.0
+        for county, providers in home.items():
+            demand = float(demand_by_county.get(county, 0.0))
+            if demand < floor:
+                continue          # thin market: nobody enters at any price
+            units = sum(max(pr.units, 0.0) for pr in providers)
+            capacity_mu = units * per_unit_mu
+            if capacity_mu <= 0.0:
+                continue
+            utilisation = demand / capacity_mu
+            if utilisation <= trigger:
+                continue
+            new = min(rate * units * (utilisation - trigger), share_cap * units)
+            if new <= 0.0:
+                continue
+            total_new += new
+            # Credit the entering capacity to this county's providers, so the
+            # next _sync_provider_capacity allocates the larger stock towards
+            # the market that attracted it rather than spreading it evenly.
+            # Weights are shares, so the tilt has to be the PROPORTIONAL
+            # growth of this county's fleet, not the absolute unit count:
+            # the two quantities are on different scales.
+            factor = (units + new) / units
+            for pr in providers:
+                pr.capacity_weight *= factor
+        return float(total_new)
 
     def _nearest_provider(self, f: Farmer) -> ServiceProvider:
         """Compatibility helper returning a stable local provider.
@@ -1071,6 +1661,8 @@ class SmartAgriModel:
             fit = float(m["terrain_fit"].get(f.terrain, 1.0)) * float(
                 getattr(self, "terrain_fit_bonus", {}).get(f.terrain, 1.0))
             fit = min(fit, 1.0)
+            # A machine under repair mitigates nothing while it is down.
+            fit *= (1.0 - float(f.failure_downtime.get(t, 0.0)))
             # D3 cuts mains power and the mobile network. Equipment that
             # needs the grid stops; the rest degrades only through platform
             # downtime. `power_dependent` was declared per technology and
@@ -1079,7 +1671,7 @@ class SmartAgriModel:
                 avail_t = tech_avail
             else:
                 avail_t = 1.0 - (1.0 - tech_avail) * self._non_power_share
-            rho = reliability[t] * avail_t
+            rho = reliability[t] * avail_t * self._terrain_reliability(f.terrain)
             if t == "T2" and not f.irrigation:
                 continue
             contrib = eta * f.effort[t] * fit * rho
@@ -1114,6 +1706,28 @@ class SmartAgriModel:
         lr = b["belief_update"]["learning_rate_own"]
         lr_peer = b["belief_update"].get("learning_rate_peer", 0.0)
         tr = b["trust"]
+
+        # A FALSE ALARM is a warning that does not verify, so it belongs
+        # BEFORE the no-events guard: the canonical false alarm is a warning
+        # issued in a season where nothing then happens, and the guard below
+        # returns early in exactly that case. Until v0.4.9 the only thing the
+        # model called a false alarm was a REALISED D2 whose warning arrived
+        # too late to act on, which is a late warning, not a wrong one -- and
+        # because P5 adds lead time to every warning, switching P5 on removed
+        # its own false-alarm cost. The instrument immunised itself against
+        # the penalty declared for it.
+        #
+        # The interviews treat false alarms as a first-order problem, not an
+        # edge case: I3 P40 (local breeds, few training samples, "识别准确率
+        # 低，误报多"), I3 P152 (corroded devices raise the false-alarm rate),
+        # I4 P23 (accuracy drops after a rotation switch so the warnings lose
+        # their value), I3 P67 (dozens of citrus diseases that experts cannot
+        # reliably separate).
+        if f.mode["T1"] != "none":
+            verified = any(ev.shock_id == "D2" for ev in events)
+            if not verified and self.rng.random() < self._false_alarm_rate(f):
+                f.trust = max(0.05, f.trust - tr["loss_on_false_alarm"])
+
         if not events:
             return
         atten_all = getattr(f, "_last_atten", {})
@@ -1164,12 +1778,51 @@ class SmartAgriModel:
             f.trust = min(0.95, f.trust + tr["gain_on_success"])
         elif observed is not None and observed < 0.02:
             f.trust = max(0.05, f.trust - tr["loss_on_service_failure"])
-        # T1's own declared false_alarm_rate drives this, not a hard-coded
-        # 0.5. The rate was declared in technologies.yaml ("erodes trust when
-        # warnings do not verify") and never read.
-        far = float(self.tech_spec["T1"]["model"].get("false_alarm_rate", 0.5))
+        # A LATE warning: D2 arrived and the warning came too close to it to
+        # act on. Distinct from the false alarm handled above -- this one is
+        # about timeliness, that one about correctness -- but it draws on the
+        # same configured coefficient, because the interviews give no basis
+        # for a second one and inventing a number to fit a distinction the
+        # data does not make would be worse than sharing this one. Scaled by
+        # the false-alarm rate, since a system that is often wrong is trusted
+        # less for being late as well.
         if any(ev.shock_id == "D2" and ev.warning_lead_days < 0.6 for ev in events):
-            f.trust = max(0.05, f.trust - tr["loss_on_false_alarm"] * far)
+            f.trust = max(0.05, f.trust
+                          - tr["loss_on_false_alarm"] * self._false_alarm_rate(f))
+
+    def _false_alarm_rate(self, farmer) -> float:
+        """T1's false-alarm rate for THIS farmer this season.
+
+        Three terms, in increasing order of how much the model had to invent:
+
+        1. T1's declared `false_alarm_rate` (0.20). Already read.
+        2. P5's `false_alarm_penalty` per day of lead time the instrument
+           buys. Warning earlier is warning on weaker evidence. This was
+           declared in policies.yaml and never read, so P5 bought lead time
+           at no cost in precision -- which flatters the instrument in
+           exactly the direction the interviews contradict. I3 P40 and P67
+           and I4 P23 all say precision, not timeliness, is the binding
+           limit.
+        3. Degraded equipment. I3 P152 states the causal chain outright:
+           corrosion and humidity damage the devices and therefore the
+           false-alarm rate rises. Scaled by the share of the season the
+           farmer's worst-affected bundle was down.
+
+        Terms 2 and 3 are switched off by setting their coefficients to 0.
+        """
+        far = float(self.tech_spec["T1"]["model"].get("false_alarm_rate", 0.5))
+
+        p5 = self.instruments.get("P5", {})
+        far += (float(p5.get("false_alarm_penalty", 0.0) or 0.0)
+                * float(p5.get("lead_time_gain_days", 0.0) or 0.0))
+
+        gain = float(self.cfg["params"].get("equipment_failure", {})
+                     .get("false_alarm_gain_per_downtime", 0.0) or 0.0)
+        if gain > 0.0:
+            downtime = max(farmer.failure_downtime.get(t, 0.0) for t in TECHS)
+            far += gain * downtime
+
+        return float(np.clip(far, 0.0, 0.95))
 
     def _track_recovery(self, active) -> None:
         base = self._baseline_income or 0.0
@@ -1193,7 +1846,9 @@ class SmartAgriModel:
 
     # ------------------------------------------------------------------
     def _record(self, season, events, active, losses, incomes, avoided,
-                contract_mix, effort_by_tech, wait_days, backlog, sd_state):
+                contract_mix, effort_by_tech, wait_days, backlog, sd_state,
+                requested_mu=0.0, served_mu=0.0, fulfilment=float("nan"),
+                fulfilment_by_terrain=None):
         arr_inc = np.array(incomes) if incomes else np.array([0.0])
         adoption = {t: float(np.mean([
             f.mode[t] != "none"
@@ -1220,6 +1875,26 @@ class SmartAgriModel:
         recs = [f.recovery_seasons for f in self.farmers
                 if not np.isnan(f.recovery_seasons)]
 
+        # Adoption and effective use BY TERRAIN, recorded EVERY season so that
+        # validation can read a comparable season instead of whichever season
+        # a run happens to end on. Once seasonal intensity exists, a terminal
+        # reading taken after an even number of seasons is always a SLACK
+        # season, which biases every terrain target downwards.
+        adoption_by_terrain, effective_use_by_terrain = {}, {}
+        for terr in ("plain", "hill", "mountain"):
+            grp = [f for f in active if f.terrain == terr]
+            adoption_by_terrain[terr] = (
+                float(np.mean([any(f.mode[t] != "none" for t in TECHS) for f in grp]))
+                if grp else float("nan"))
+            effective_use_by_terrain[terr] = (
+                self._effective_use_rate(grp) if grp else float("nan"))
+        extras = {
+            "fulfilment_by_terrain": dict(fulfilment_by_terrain or {}),
+            "service_intensity": self._season_profile(season),
+            "adoption_by_terrain": adoption_by_terrain,
+            "effective_use_by_terrain": effective_use_by_terrain,
+        }
+
         return SeasonRecord(
             season=season, year=season / self.seasons_per_year,
             shocks=[e.shock_id for e in events],
@@ -1229,6 +1904,9 @@ class SmartAgriModel:
                          for t, v in effort_by_tech.items()},
             contract_mix=dict(contract_mix),
             mean_wait_days=float(wait_days), backlog_mu=float(backlog),
+            service_requested_mu=float(requested_mu),
+            service_served_mu=float(served_mu),
+            fulfilment_rate=float(fulfilment),
             mean_loss_fraction=float(np.mean(losses)) if losses else 0.0,
             avoided_loss_fraction=float(np.mean(avoided)) if avoided else 0.0,
             mitigation_rate=_mitigation_rate(losses, avoided),
@@ -1245,6 +1923,7 @@ class SmartAgriModel:
             trust=float(sd_state["trust"]),
             capable_share=float(sd_state["capable_share"]),
             recovery_seasons_mean=float(np.mean(recs)) if recs else float("nan"),
+            extras=extras,
         )
 
     # ------------------------------------------------------------------
@@ -1265,6 +1944,13 @@ class SmartAgriModel:
                 "shocks": "|".join(r.shocks),
                 "effective_use_rate": r.effective_use_rate,
                 "mean_wait_days": r.mean_wait_days, "backlog_mu": r.backlog_mu,
+                "fulfilment_rate": r.fulfilment_rate,
+                "service_requested_mu": r.service_requested_mu,
+                "service_served_mu": r.service_served_mu,
+                "fulfilment_plain": r.extras.get("fulfilment_by_terrain", {}).get("plain", float("nan")),
+                "fulfilment_hill": r.extras.get("fulfilment_by_terrain", {}).get("hill", float("nan")),
+                "fulfilment_mountain": r.extras.get("fulfilment_by_terrain", {}).get("mountain", float("nan")),
+                "service_intensity": r.extras.get("service_intensity", float("nan")),
                 "mean_loss_fraction": r.mean_loss_fraction,
                 "avoided_loss_fraction": r.avoided_loss_fraction,
                 "mitigation_rate": r.mitigation_rate,

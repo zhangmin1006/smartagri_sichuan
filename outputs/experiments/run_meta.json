@@ -1,7 +1,7 @@
 {
-  "n_farmers": 80,
-  "seasons": 4,
-  "reps": 2,
-  "contract_grid": 5,
-  "runtime_s": 313.0
+  "n_farmers": 500,
+  "seasons": 12,
+  "reps": 5,
+  "contract_grid": 25,
+  "runtime_s": 1494.6
 }

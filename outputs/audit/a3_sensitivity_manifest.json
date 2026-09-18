@@ -1,0 +1,29 @@
+{
+  "seeds": 20,
+  "audit_seeds": [
+    41,
+    42,
+    43,
+    44,
+    45,
+    46,
+    47,
+    48,
+    49,
+    50,
+    51,
+    52,
+    53,
+    54,
+    55,
+    56,
+    57,
+    58,
+    59,
+    60
+  ],
+  "n_farmers": 150,
+  "seasons": 6,
+  "shock_sequence": "audit._shock_design(6, seed=99)",
+  "source": "smartagri.replication (audit rounds 13-14), equivalent to smartagri.audit --sensitivity --reps 20"
+}

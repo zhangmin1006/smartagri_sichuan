@@ -1,0 +1,40 @@
+﻿python.exe : INFO    evidence.collect | loading curated registry from config/
+At C:\Users\3054109\AppData\Local\Temp\claude\C--Users-3054109-OneDrive---Queen-s-University-Belfast-Model-building-sic
+huan\0f64bed7-bc5b-44fd-9051-e1eda3f33dd2\scratchpad\rerun_offline_steps.ps1:21 char:3
++   & python @($s.a) *> "$log\$($s.n).log"
++   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (INFO    evidenc...ry from config/:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+INFO    evidence.collect | config integrity: all cross-references resolve
+INFO    evidence.collect | disruptions: 56 curated records
+INFO    evidence.collect | technologies: 60 curated records
+INFO    evidence.collect | policies: 75 curated records
+INFO    evidence.collect | collected 191 records; by category: disruption=56, policy=75, technology=60; by grade: 
+A=14, B=61, C=116
+INFO    evidence.collect | outputs written to C:\Users\3054109\OneDrive - Queen's University Belfast\Model 
+building\sichuan\smartagri_sichuan\outputs\evidence
+INFO    evidence.collect |   evidence_csv     evidence.csv
+INFO    evidence.collect |   evidence_json    evidence.json
+INFO    evidence.collect |   parameters_csv   parameters.csv
+INFO    evidence.collect |   data_gaps_csv    data_gaps.csv
+INFO    evidence.collect |   report_md        EVIDENCE_REPORT.md
+
+==========================================================================
+COLLECTION COMPLETE
+==========================================================================
+mode      : curated (offline)
+targets   : disruptions, policies, technologies
+summary   : 191 records; by category: disruption=56, policy=75, technology=60; by grade: A=14, B=61, C=116
+outputs   : C:\Users\3054109\OneDrive - Queen's University Belfast\Model building\sichuan\smartagri_sichuan\outputs\evidence
+            evidence.csv
+            evidence.json
+            parameters.csv
+            data_gaps.csv
+            EVIDENCE_REPORT.md
+
+Scope decisions recorded:
+  disruptions modelled : D1 Seasonal summer drought, D2 Rainstorm, flood and waterlogging, D3 Compound heat-drought with power and network interruption
+  technologies modelled: T1 Digital early warning and agro-situation information, T2 Smart irrigation, fertigation and field sensing, T3 Drone and BeiDou smart machinery operating services
+  instruments modelled : P1 Equipment purchase subsidy, P2 Per-mu service voucher, P3 Service capacity expansion (regional machinery service centres), P4 Digital skills training, P5 Warning plus emergency operation guarantee, P6 Precision insurance with remote sensing loss assessment, P7 Mountain and hill adaptation investment
+

@@ -197,6 +197,11 @@ def sweep(n: int, seasons: int, seeds: list[int]) -> pd.DataFrame:
     0.85. Always read results against `realised_mean_c1`, which is reported
     alongside the target for exactly this reason.
     """
+    return _sweep_aggregate(n, seasons, seeds)
+
+
+def sweep_rows(n: int, seasons: int, seeds: list[int]) -> pd.DataFrame:
+    """One row per target x seed; `sweep` aggregates and writes them."""
     rows = []
     for target in (0.25, 0.40, 0.55, 0.70, 0.85):
         for s in seeds:
@@ -222,7 +227,11 @@ def sweep(n: int, seasons: int, seeds: list[int]) -> pd.DataFrame:
                 "loss": d.mean_loss_fraction.mean(),
                 "income_p10": d.income_p10.mean(),
             })
-    df = pd.DataFrame(rows)
+    return pd.DataFrame(rows)
+
+
+def _sweep_aggregate(n: int, seasons: int, seeds: list[int]) -> pd.DataFrame:
+    df = sweep_rows(n, seasons, seeds)
     agg = df.groupby("target_mean_c1").mean(numeric_only=True).drop(
         columns=["seed"]).round(4).reset_index()
     print("\n[R4] RISK SWEEP - whole population shifted, everything else fixed")
@@ -240,7 +249,9 @@ def main(argv=None) -> int:
     ap.add_argument("--sweep", action="store_true")
     ap.add_argument("--n-farmers", type=int, default=250)
     ap.add_argument("--seasons", type=int, default=10)
-    ap.add_argument("--seeds", type=int, default=3)
+    # 20 since audit round 14: at 3 seeds only the effort response to risk
+    # aversion was statistically resolved
+    ap.add_argument("--seeds", type=int, default=20)
     a = ap.parse_args(argv)
     if a.all or not (a.designs or a.sweep):
         a.designs = a.sweep = True

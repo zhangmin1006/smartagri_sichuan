@@ -207,7 +207,19 @@ def damage_fraction(event: ShockEvent, county_id: str, terrain: str,
         return 0.0
     sev = event.severity_for(county_id)
     dmax = float(spec_model.get("yield_damage_max", 0.4))
-    stage_v = float(stage_vulnerability.get(event.crop_stage, 1.0))
+    # STRICT on purpose. This used to default to 1.0, which is the top of the
+    # declared range, so a stage listed in a disruption's crop_stages_at_risk
+    # but missing from stage_vulnerability silently took the most damaging
+    # value available -- and `flowering` was in exactly that state for every
+    # D2 event until v0.4.9. A KeyError on a config mismatch is strictly
+    # better than a plausible number nobody can trace.
+    if event.crop_stage not in stage_vulnerability:
+        raise KeyError(
+            f"crop stage {event.crop_stage!r} is listed in a disruption's "
+            f"crop_stages_at_risk but has no entry in "
+            f"params.loss.stage_vulnerability "
+            f"(declared: {sorted(stage_vulnerability)})")
+    stage_v = float(stage_vulnerability[event.crop_stage])
     dmg = dmax * (sev ** 1.25) * stage_v
     # existing irrigation already offsets part of drought damage
     offset = float(spec_model.get("irrigation_offset", 0.0)) * irrigation_share

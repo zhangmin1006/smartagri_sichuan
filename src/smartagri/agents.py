@@ -57,6 +57,17 @@ class ServiceProvider:
     u_min_base: float = 0.28
     service_radius_counties: tuple = ()
     backlog_mu: float = 0.0
+    # Exponentially smoothed area assigned to this provider, read by
+    # SmartAgriModel._sync_provider_capacity so capacity can follow demand
+    # between seasons: I2 P165 describes fleets that drive from province
+    # to province as each busy season starts. Capacity pinned to a random
+    # fleet weight leaves machinery idle in one county while a neighbouring
+    # county queues, which is not what the operators describe.
+    # It is SMOOTHED rather than the raw previous season because chasing one
+    # season's orders is a one-period-lag control rule, and it oscillated:
+    # mean wait swung between 5 and 28 days on a demand range of only 1.3x.
+    # Operators reposition on where work has been, not on a single season.
+    demand_signal: float = 0.0
     served_mu_season: float = 0.0
     revenue_season: float = 0.0
     mean_effort_season: float = 0.0
@@ -113,6 +124,20 @@ class Farmer:
     irrigation: bool
     service_distance: float             # 0 = adjacent, 1 = remote
     peers: list = field(default_factory=list)
+    # How costly this farmer finds being observed. Monitoring technology is
+    # not a free good to the party being monitored: the September 2026
+    # interviews report operators refusing to connect precisely because the
+    # same feed serves production advice and compliance verification
+    # (I4 P26), because production data is a commercial asset (I1 P20,
+    # I2 P207-P210), and because verification removes an existing rent
+    # (I3 P186). The attribute is always populated, but it is only ever read
+    # when an interview profile supplies a non-zero `disclosure.weight`, so
+    # the channel is inert by default. Prior shape, not an estimate.
+    disclosure_sensitivity: float = 0.0
+    # Area needing a bought machinery operation this season. Set each season
+    # by the model from the crop-calendar `season_profile`; equals area_mu
+    # when no seasonal profile is declared.
+    service_area_mu: float = 0.0
 
     # technology state
     state: dict = field(default_factory=lambda: {t: STATE_ACCESSIBLE for t in TECHS})
@@ -137,6 +162,15 @@ class Farmer:
     belief_shock_prob: float = -1.0
     trained_gain: float = 0.0     # literacy gain from P4, subject to decay
     prior_loss_experience: float = 0.0
+    # Share of THIS season lost to an equipment breakdown, per technology.
+    # 0.0 = nothing broke. Set by SmartAgriModel._draw_equipment_failures from
+    # the failure_rate_annual and repair_delay_days_prior that technologies.yaml
+    # has always declared and nothing ever read (I3 P18/P152, I4 P30).
+    failure_downtime: dict = field(default_factory=lambda: {t: 0.0 for t in TECHS})
+    # A failure that was never repaired (I3 P18/P152). Stays True, and
+    # holds failure_downtime at 1.0, until the farmer replaces the equipment
+    # by dropping the bundle and taking it up again.
+    permanently_failed: dict = field(default_factory=lambda: {t: False for t in TECHS})
     served: dict = field(default_factory=lambda: {t: False for t in TECHS})
     experience: dict = field(default_factory=lambda: {t: 0 for t in TECHS})
     disadopted: dict = field(default_factory=lambda: {t: False for t in TECHS})
@@ -180,6 +214,16 @@ class Farmer:
         a cash squeeze or a fresh bad season makes a farmer behave more
         risk-averse without changing who they are. This is what lets D4
         (a pure price shock) change contract form and effort.
+
+        The two shift defaults are a FALLBACK, not the configured values.
+        `risk_attitude.farmer.stress_shift.input_price_shock` is 0.08 and
+        `.recent_severe_loss` is 0.06 in model_params.yaml -- identical to
+        these literals, which is why nobody noticed for five audit rounds
+        that the only call site passed neither, so the config keys were never
+        read and the duplication agreed purely by coincidence. The caller
+        passes them now. Same class as the two copies of
+        `unit_capacity_mu_per_day` found in the same round: state duplicated
+        across a boundary, consistent only by luck.
         """
         c = self.c_risk
         if price_stress > 0:
@@ -217,11 +261,13 @@ class Farmer:
             base0 = max(gross0 - ctx["input_cost_per_mu"] * self.area_mu, 1.0)
             return float(self._loss_lottery_ce(
                 base0, 0.0, gross0 * ctx["expected_damage_given_shock"],
-                0.0, ctx))
+                0.0, ctx, gross=gross0))
 
         spec = ctx["tech_spec"][tech]
         pol = ctx["policy"]
         area = self.area_mu
+        # Share of the farm needing a bought operation this season.
+        intensity = float(ctx.get("service_intensity", 1.0))
         # A minimum-holding eligibility rule excludes the smallest farms from
         # capital support entirely; it does not scale their award down.
         eligible = area >= pol.get("eligibility_min_area_mu", 0.0)
@@ -230,9 +276,20 @@ class Farmer:
         if mode == "own":
             if tech == "T1":
                 return -np.inf                     # information is not owned
-            if tech == "T2":
-                if not self.irrigation:
-                    return -np.inf                 # nothing to control
+            # `requires_water_source` was declared on T2 in technologies.yaml
+            # and never read -- the water gate was hardcoded as `tech == "T2"`,
+            # so setting the flag anywhere did nothing.
+            #
+            # That one test was doing double duty: it gated water access AND
+            # selected the capex basis, because T2 happens to be both the
+            # water-dependent bundle and the per-mu-priced one. Those are two
+            # unrelated facts, and conflating them meant a bundle could not be
+            # water-dependent without also being priced per mu. They are read
+            # separately now, each from the key that declares it.
+            if (spec["model"].get("requires_water_source", False)
+                    and not self.irrigation):
+                return -np.inf                     # nothing to control
+            if "capex_per_mu" in spec["model"]:
                 capex = spec["model"]["capex_per_mu"] * area
             else:
                 capex = spec["model"]["capex_own_per_unit"]
@@ -249,13 +306,18 @@ class Farmer:
             learning = spec["model"].get("learning_cost_own",
                                          spec["model"]["learning_cost"])
         else:                                       # service
-            if tech == "T2" and not self.irrigation:
+            if (spec["model"].get("requires_water_source", False)
+                    and not self.irrigation):
                 return -np.inf                     # no water source to control
             price = ctx["service_price"].get(tech, spec["model"].get(
                 "service_price_per_mu", spec["model"].get("opex_per_mu", 0.0)))
+            # T1 is an annual subscription on the whole farm; T2 and T3 are
+            # bought per operation, so in a low-intensity season there is
+            # less to buy. Mirrors the realised billing in model.step.
+            bill_area = area if tech == "T1" else area * intensity
             voucher = min(pol.get("voucher_per_mu", 0.0) if eligible else 0.0,
-                          price) * min(area, pol.get("voucher_max_mu", 0.0))
-            k_cost = price * area - voucher
+                          price) * min(bill_area, pol.get("voucher_max_mu", 0.0))
+            k_cost = price * bill_area - voucher
             learning = spec["model"]["learning_cost"]
             subsidy_eff = voucher
 
@@ -269,13 +331,21 @@ class Farmer:
                        * (self.service_distance + 0.06 * wait))
         if mode == "own":
             access_cost *= 0.35
+        # Collective access. I3 P83: socialised service organisations lower
+        # the smallholder threshold through 统一托管、按需付费 -- unified
+        # trusteeship and pay-as-needed. `Cooperative.access_discount` has
+        # carried 0.45 since the class was written and nothing read it, so
+        # membership changed no cost and `n_cooperatives` was inert.
+        if self.coop_member and mode == "service":
+            access_cost *= (1.0 - float(ctx.get("coop_access_discount", 0.0)))
 
         # --- expected benefit -------------------------------------------
         eta = self.belief_efficacy.get(tech, spec["model"].get("eta_drought", 0.2))
         terrain_fit = spec["model"]["terrain_fit"].get(self.terrain, 1.0)
         terrain_fit = min(1.0, terrain_fit * ctx.get("terrain_fit_bonus", {}
                                                      ).get(self.terrain, 1.0))
-        rho = ctx["reliability"].get(tech, 0.9)
+        rho = ctx["reliability"].get(tech, 0.9) * float(
+            ctx.get("terrain_reliability_multiplier", {}).get(self.terrain, 1.0))
         e_expect = ctx["expected_effort"].get((tech, mode), 0.6)
         # damage CONDITIONAL on a shock occurring; the probability itself is
         # handled by the certainty-equivalent calculation below
@@ -322,6 +392,57 @@ class Farmer:
         # A more risk-averse farmer now values loss truncation MORE, which is
         # the economically correct direction and the one the study is about.
         cost_total = k_cost + learn_cost + access_cost + switch_cost
+        if mode == "service":
+            # Interview-supported settlement friction; its magnitude is a
+            # scenario prior. This is a willingness-to-pay penalty, not an
+            # extra provider receipt or fiscal expense. The model does not
+            # yet represent a separate offline trade-credit alternative, so
+            # this is a REDUCED FORM for a channel choice it cannot make.
+            #
+            # v0.4.5: the base was the technology bill alone, which made the
+            # whole channel undetectable. Validation target V7 failed on
+            # three profiles, and tracing it showed the direction was right
+            # but the magnitude was about 0.34 per cent of adoption value
+            # across the full liquidity range -- roughly a ninth of the
+            # model's own choice-noise scale. I2 P145 names a wider base:
+            # "赊账问题——老百姓不愿意掏现钱。比如买农资、喊农机作业、买农药化肥",
+            # the credit problem covering inputs, machinery work, pesticide
+            # and fertiliser together. Seasonal input cost is roughly thirty
+            # times a machinery bill, so charging the friction on the bill
+            # alone represented an obstacle the informants rank FIRST as a
+            # fraction of a per cent of gross output.
+            #
+            # The input component is attached to T3 only. It is one cash
+            # cycle per farmer per season, not one per technology bundle, and
+            # T3 is the transaction I2 P145 names (喊农机作业). Adding it to
+            # every bundle would count the same working capital two or three
+            # times over.
+            settlement = ctx.get("service_settlement", {})
+            upfront = float(settlement.get("upfront_share", {}).get(tech, 0.0))
+            penalty = float(settlement.get("liquidity_penalty", 0.0))
+            base = max(k_cost, 0.0)
+            if tech == "T3":
+                outlay = float(settlement.get("input_outlay_share", 0.0))
+                base += outlay * float(ctx["input_cost_per_mu"]) * area
+            cost_total += base * upfront * penalty * (1.0 - self.liquidity)
+
+        # --- disclosure cost of being monitored --------------------------
+        # The contract core treats verifiability as pure gain: it is what
+        # makes the first-best effort enforceable. Four of the five interview
+        # records describe the other side of that ledger -- the monitored
+        # party withholds participation rather than be observed (I4 P26,
+        # I3 P149/P155/P186, I1 P20/P329, I2 P207-P210, I5 P30). The cost is
+        # proportional to the value of the operation being exposed, so it
+        # scales with gross output, and it rises with the verifiability that
+        # the same technology delivers. Off unless a profile sets weight > 0.
+        disclosure = ctx.get("disclosure", {})
+        d_weight = float(disclosure.get("weight", 0.0))
+        if d_weight > 0.0 and self.disclosure_sensitivity > 0.0:
+            v = float(ctx["verifiability"].get(tech, ctx["base_verifiability"]))
+            reuse = float(disclosure.get("regulatory_reuse", 1.0))
+            cost_total += (d_weight * reuse * v
+                           * self.disclosure_sensitivity * gross)
+
         base_income = max(gross - ctx["input_cost_per_mu"] * area, 1.0)
         # ROUTINE BENEFIT: labour and inputs saved every season, shock or no
         # shock. Valuing technology purely as loss mitigation inverted the
@@ -332,7 +453,7 @@ class Farmer:
         # probability: it is a certain benefit, which is also why a
         # risk-averse farmer values it more than the contingent one.
         routine = (spec["model"].get("routine_benefit_per_mu", 0.0)
-                   * area * terrain_fit * rho)
+                   * area * intensity * terrain_fit * rho)
         if mode == "service":
             # only received if the request is actually filled
             routine *= float(ctx.get("expected_service_rate", {}).get(tech, 1.0))
@@ -352,7 +473,7 @@ class Farmer:
                 mitig_frac *= 0.35
 
         ce = self._loss_lottery_ce(base_income, cost_total, loss_if_shock,
-                                   mitig_frac, ctx)
+                                   mitig_frac, ctx, gross=gross)
 
         # behavioural terms, in currency
         ce += ctx["subsidy_salience"] * subsidy_eff
@@ -380,7 +501,7 @@ class Farmer:
 
     def _loss_lottery_ce(self, base_income: float, cost: float,
                          loss_if_shock: float, mitigation: float,
-                         ctx: dict) -> float:
+                         ctx: dict, gross: float | None = None) -> float:
         """Certainty equivalent of the seasonal income lottery.
 
         Two states, over seasonal net income rather than lifetime wealth:
@@ -408,11 +529,69 @@ class Farmer:
         mult_mod = float(ctx.get("damage_mult_moderate", 0.62))
         mult_sev = float(ctx.get("damage_mult_severe", 2.14))
 
-        good = max(base_income - cost, floor)
-        mod = max(base_income - cost
-                  - loss_if_shock * mult_mod * (1.0 - mitigation), floor)
-        sev = max(base_income - cost
-                  - loss_if_shock * mult_sev * (1.0 - mitigation), floor)
+        # INSURANCE BELONGS IN THE LOTTERY, NOT ONLY IN THE ACCOUNTS.
+        #
+        # Until v0.4.9 `insurance_coverage` was placed in ctx and this
+        # function never read it: P6 was a pure ex-post income transfer with
+        # no effect on the ex-ante risk calculus. That is structurally
+        # incapable of doing what insurance is for. The whole model rests on
+        # a risk-averse principal-agent core in which risk aversion enters
+        # through the curvature of u on THIS lottery, and insurance's entire
+        # economic function is to truncate its bad states. Measured before
+        # the fix, a five-fold change in coverage (0.2 to 1.0) left effective
+        # use identical to four decimal places at 0.2101 while claims scaled
+        # exactly as designed, 125k to 626k -- the money moved and the
+        # decision did not.
+        #
+        # model.py already states the governing principle for a different
+        # channel: realised routine benefit exists "so that what a farmer
+        # receives matches what adoption_value promised; without this the
+        # decision rule and the accounting would disagree". Insurance was
+        # violating that. The terms below mirror the payout in model.step
+        # exactly -- same 6 per cent premium rate, same 0.15 deductible, same
+        # coverage x (1 - basis_risk) -- so the two now agree by construction.
+        #
+        # NOTE the sign is deliberately ambiguous. Insurance here is a
+        # population-wide government instrument, so it enters the mode="none"
+        # lottery too. It therefore truncates the downside of NOT adopting as
+        # well as of adopting, and may crowd out protective technology. That
+        # is a real economic effect and the model should be able to express
+        # it rather than assume insurance helps.
+        # Government terms live under ctx["policy"], NOT flattened into ctx.
+        # The first version of this block read ctx.get("insurance_coverage")
+        # and was therefore dead on arrival -- coverage was always 0.0 and
+        # the whole lottery term never fired. It was caught only by checking
+        # that the parameter moved the OUTCOME rather than trusting that
+        # wiring it up was enough, which is the lesson of 6C.3 committed
+        # again in the act of writing it down.
+        pol = ctx.get("policy", {}) or {}
+        cov = float(pol.get("insurance_coverage", 0.0) or 0.0)
+        premium = 0.0
+        ins_mod = ins_sev = 0.0
+        if cov > 0.0 and gross is not None and gross > 0.0:
+            subsidy = float(pol.get("insurance_premium_subsidy", 0.0) or 0.0)
+            premium = gross * 0.06 * (1.0 - subsidy)
+            basis = 1.0 - float(pol.get("insurance_basis_risk", 0.0) or 0.0)
+            # A payout that arrives two seasons late is worth less than one
+            # that arrives now, discounted the same way the capital subsidy's
+            # reimbursement lag already is.
+            lag_days = float(pol.get("insurance_payout_lag", 0) or 0.0)
+            lag_discount = 1.0 / (1.0 + lag_days / 365.0 * 0.35)
+            loss_mod = loss_if_shock * mult_mod * (1.0 - mitigation)
+            loss_sev = loss_if_shock * mult_sev * (1.0 - mitigation)
+            deductible = 0.15
+            if loss_mod / gross > deductible:
+                ins_mod = loss_mod * cov * basis * lag_discount
+            if loss_sev / gross > deductible:
+                ins_sev = loss_sev * cov * basis * lag_discount
+
+        good = max(base_income - cost - premium, floor)
+        mod = max(base_income - cost - premium
+                  - loss_if_shock * mult_mod * (1.0 - mitigation) + ins_mod,
+                  floor)
+        sev = max(base_income - cost - premium
+                  - loss_if_shock * mult_sev * (1.0 - mitigation) + ins_sev,
+                  floor)
         eu = ((1.0 - q) * u.u(good)
               + q * (1.0 - p_sev) * u.u(mod)
               + q * p_sev * u.u(sev))
@@ -495,8 +674,12 @@ class Farmer:
         if mode == "none":
             return 0.0, "", np.nan, np.nan, np.nan, np.nan
 
-        c1 = quantise(self.effective_risk_aversion(ctx.get("price_stress", 0.0)),
-                      ctx["quantise_step"])
+        c1 = quantise(
+            self.effective_risk_aversion(
+                ctx.get("price_stress", 0.0),
+                stress_shift=ctx.get("stress_price_shift", 0.08),
+                loss_shift=ctx.get("stress_loss_shift", 0.06)),
+            ctx["quantise_step"])
 
         if mode == "own":
             gamma = ctx["gamma_farmer_selfuse"]
@@ -564,16 +747,22 @@ class Farmer:
 
 
 # ===========================================================================
-# Cooperative: lowers access cost and raises literacy for members
+# Cooperative: lowers access cost and raises literacy for members.
+# Both of those were false until v0.5.1 -- the class documented a
+# mechanism it did not have. `training_slots: 40` was removed in the
+# same change: unlike the other two it has no interview support, and
+# leaving an unread field in place is how this defect started.
 # ===========================================================================
 @dataclass
 class Cooperative:
     uid: int
     county: str
     members: list = field(default_factory=list)
+    # Set from population.cooperative at construction; the literals are a
+    # fallback only. Until v0.5.1 these two were never read by anything --
+    # see the cooperative block in model_params.yaml.
     access_discount: float = 0.45
     literacy_bonus: float = 0.08
-    training_slots: int = 40
 
 
 # ===========================================================================

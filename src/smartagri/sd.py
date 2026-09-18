@@ -61,6 +61,14 @@ class SDState:
     trust_loss: float
     trust_decay: float
 
+    # Share of wear that commercial operators replace out of their own
+    # revenue. Without it the baseline fleet decays monotonically -- 10 per
+    # cent a year compounds to roughly half the stock over a twelve-season
+    # run -- so "no new policy" silently meant "managed decline of the
+    # service sector", and no informant describes anything of the kind.
+    # This share applies to the machinery fleet only.
+    fleet_replacement_share: float = 0.0
+
     # bookkeeping
     pipeline: list = field(default_factory=list)     # (seasons_remaining, units)
     budget_requested_last: float = 0.0
@@ -81,6 +89,7 @@ class SDState:
             capacity_units=float(c["initial_units"]),
             unit_capacity_mu_per_day=float(c["unit_capacity_mu_per_day"]),
             depreciation_rate=float(c["depreciation_rate"]),
+            fleet_replacement_share=float(c.get("fleet_replacement_share", 0.0)),
             commissioning_lag_years=float(c["commissioning_lag_years"]),
             utilisation_ceiling=float(c["utilisation_ceiling"]),
             capable_share=float(f["initial_share"]),
@@ -157,7 +166,10 @@ class SDState:
                 still.append(entry)
         self.pipeline = still
         self.capacity_units += arrived
-        self.capacity_units *= (1.0 - self.depreciation_rate * dt_years)
+        # Depreciation net of the wear operators replace themselves.
+        net_depreciation = self.depreciation_rate * (
+            1.0 - float(np.clip(self.fleet_replacement_share, 0.0, 1.0)))
+        self.capacity_units *= (1.0 - net_depreciation * dt_years)
         # Floor at a small positive value, NOT at one whole unit: a one-unit
         # floor re-inflates capacity every step for small populations and
         # silently disables the queue feedback (see audit finding M1).

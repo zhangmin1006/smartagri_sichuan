@@ -1,9 +1,9 @@
 n_reps,ranking_by_mitigation,top_scenario,top_mitigation,sem_top,cv_pct
-1,voucher_plus_c > voucher > baseline,voucher_plus_capacity,0.08078151648478551,,
-2,voucher_plus_c > voucher > baseline,voucher_plus_capacity,0.07019543697612217,0.010586079508663346,15.080865601369972
-3,voucher_plus_c > voucher > baseline,voucher_plus_capacity,0.07582438114789898,0.008309033574583794,10.958260982541535
-4,voucher_plus_c > voucher > baseline,voucher_plus_capacity,0.08884455190288149,0.01428442739351782,16.078000381084184
-5,voucher_plus_c > voucher > baseline,voucher_plus_capacity,0.0787381948070921,0.01498550544105944,19.032066302477215
-6,voucher_plus_c > voucher > baseline,voucher_plus_capacity,0.07450965389075888,0.012945686816997603,17.374509397101363
-7,voucher_plus_c > voucher > baseline,voucher_plus_capacity,0.07126245717217428,0.011412800091646686,16.015164989431522
-8,voucher_plus_c > voucher > baseline,voucher_plus_capacity,0.07284983302516998,0.010010432885124989,13.741188509884894
+1,voucher > voucher_plus_c > baseline,voucher,0.08582025035953987,,
+2,voucher_plus_c > voucher > baseline,voucher_plus_capacity,0.09425109373772826,0.008904670015349224,9.447816107182984
+3,voucher_plus_c > voucher > baseline,voucher_plus_capacity,0.10077453541881908,0.008305801630628199,8.241964694859945
+4,voucher_plus_c > voucher > baseline,voucher_plus_capacity,0.11056212466537088,0.011414467732789375,10.324030735965493
+5,voucher_plus_c > voucher > baseline,voucher_plus_capacity,0.10444496133659723,0.010751452523479189,10.293892961317905
+6,voucher_plus_c > voucher > baseline,voucher_plus_capacity,0.09343904977126166,0.0140780885407219,15.066600714781446
+7,voucher_plus_c > voucher > baseline,voucher_plus_capacity,0.08808723762174651,0.013046379562314877,14.810748883211723
+8,voucher_plus_c > voucher > baseline,voucher_plus_capacity,0.08429242988050983,0.01191874911875992,14.139762177523586

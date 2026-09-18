@@ -1,0 +1,57 @@
+﻿==========================================================================
+LITERATURE PARAMETER EXTRACTION
+==========================================================================
+
+[c1_farmer_risk] Farmer relative risk aversion (CRRA)
+    risk aversion coefficient elicitation farmers China expe ->   0 candidate values so far
+    CRRA relative risk aversion estimate farm households     ->   0 candidate values so far
+    measuring farmer risk preferences systematic review      ->   0 candidate values so far
+    multiple price list risk aversion smallholder agricultur ->   0 candidate values so far
+
+[eta_flood_machinery] Loss reduction from mechanised/drone operations under flood
+    mechanisation harvest timeliness yield loss reduction Ch ->   1 candidate values so far
+    unmanned aerial vehicle plant protection yield effect Ch ->   1 candidate values so far
+    agricultural machinery service yield loss flood waterlog ->   1 candidate values so far
+    timely harvesting reduces yield loss rice China          ->   4 candidate values so far
+
+[eta_drought_irrigation] Loss reduction from irrigation / fertigation under drought
+    drip irrigation water saving yield increase China maize  ->  11 candidate values so far
+    water fertilizer integration yield response China        ->  13 candidate values so far
+    supplemental irrigation drought yield loss reduction Chi ->  15 candidate values so far
+    deficit irrigation yield response water productivity Chi ->  17 candidate values so far
+
+[eta_warning] Loss reduction from early warning / climate information
+    value of climate information agriculture loss reduction  ->   0 candidate values so far
+    early warning system agricultural damage avoided benefit ->   0 candidate values so far
+    seasonal forecast use farm income benefit developing cou ->   0 candidate values so far
+    weather information services smallholder yield impact    ->   0 candidate values so far
+
+[service_price] Outsourced field-operation service price
+    agricultural machinery outsourcing service price China p ->   6 candidate values so far
+    custom hire service charge mechanisation cost smallholde ->   6 candidate values so far
+    drone spraying service price per hectare China           ->   6 candidate values so far
+
+[adoption_rate] Observed adoption rate of smart / digital agricultural technology
+    adoption rate digital agriculture technology Chinese far ->   2 candidate values so far
+    smart agriculture technology adoption share smallholder  ->   2 candidate values so far
+    precision agriculture adoption rate survey China percent ->   2 candidate values so far
+
+[peer_effect] Peer / social network effect on adoption
+    peer effects agricultural technology adoption village Ch ->   0 candidate values so far
+    social network learning adoption marginal effect farmers ->   0 candidate values so far
+
+=== HAND-VERIFIED ANCHORS (the only rows fit to inform a parameter) ===
+  D1 yield_damage_max    model=0.45  lit=0.206-0.393  -> model value SUPPORTED as a ceiling
+  eta_T2_drought         model=0.45  lit=0.023-0.289  -> model value looks OPTIMISTIC - candidate for revision
+
+==========================================================================
+        symbol                               model_value  lit_p25  lit_median  lit_p75  n_values  n_sources
+            c1 Beta(4.5, 3.0) on [0.10, 0.92], mean 0.60      NaN         NaN      NaN         0          0
+  eta_T3_flood                                      0.35   0.5000       0.515    0.585         4          3
+eta_T2_drought                                      0.45   0.1455       0.226    0.500        17         10
+        eta_T1                 0.12 drought / 0.28 flood      NaN         NaN      NaN         0          0
+  price_per_mu             12 currency units per mu (T3)   7.4500     112.500  278.000         6          1
+         adopt                     0.10 - 0.17 simulated   0.2750       0.350    0.425         2          2
+     beta_peer                               0.30 weight      NaN         NaN      NaN         0          0
+
+Outputs -> C:\Users\3054109\OneDrive - Queen's University Belfast\Model building\sichuan\smartagri_sichuan\outputs\literature

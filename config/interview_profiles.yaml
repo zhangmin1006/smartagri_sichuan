@@ -1,0 +1,111 @@
+# July-August 2026 interview evidence. Magnitudes below are assumptions,
+# not estimates, confidence bounds, or population frequencies.
+# Every profile retains the 7 CNY/mu/year T1 proxy tariff.
+# Named places inform mechanisms; C1-C6 remain synthetic county archetypes.
+#
+# Blocks and the mechanism each one switches on:
+#   terrain_reliability_multiplier  additional regional signal/uptime penalty
+#   terrain_penalty_overlap         share of that penalty already carried by
+#                                   technologies.yaml terrain_fit, so the two
+#                                   are not multiplied as if independent
+#                                   (added v0.4.1 after V9; see docs/05 5A)
+#   service_settlement              immediate online settlement vs trade credit
+#     .input_outlay_share           share of the SEASONAL INPUT outlay that
+#                                   moves onto immediate settlement with the
+#                                   machinery bill (I2 P145 names 农资, 农机
+#                                   作业 and 农药化肥 together). Added v0.4.5
+#                                   after V7 showed the bill-only base made
+#                                   the channel undetectable. Charged on T3
+#                                   only: one cash cycle per farmer, not one
+#                                   per bundle.
+#
+#                                   v0.4.6: central lowered 0.45 -> 0.30, with
+#                                   low and high rescaled in the same
+#                                   proportion to preserve the profile
+#                                   ordering. 0.45 sat at the edge of the
+#                                   range that satisfies BOTH V7 (the
+#                                   liquidity gradient must be detectable) and
+#                                   V9 (hill adoption must not collapse); a
+#                                   sweep at ten seeds put the jointly
+#                                   feasible band at roughly 0.20-0.45, so the
+#                                   value now sits mid-band rather than on its
+#                                   boundary.
+#
+#                                   NOTE ON EPISTEMIC STATUS. Because two
+#                                   interview-derived targets now bound this
+#                                   parameter from opposite sides, NEITHER V7
+#                                   NOR V9 INDEPENDENTLY VALIDATES THE
+#                                   SETTLEMENT FRICTION any more: they jointly
+#                                   calibrate it. This is the same
+#                                   calibrate-and-validate circularity removed
+#                                   from the capacity parameter in docs/05
+#                                   section 6A, in a milder form, and it is
+#                                   recorded here rather than absorbed
+#                                   silently. An independent test of this
+#                                   channel needs the platform opt-in and
+#                                   settlement-terms data listed in section 7.
+#   disclosure                      cost to the monitored party of being seen
+#   provider_entry                  commercial capacity entry above a scale floor
+#
+# provider_entry.min_viable_demand_mu is PER COUNTY and per season, stated at
+# full population scale and rescaled with n_farmers. The three values were
+# chosen so that the floor separates the archetypes the way the informants
+# describe: 200 lets both plains and the better-served hill county attract
+# entry, 500 leaves the hills on the wrong side of it, and 1200 confines
+# commercial entry to the single best-served plain county (I5 P31, I3 P18).
+#
+# `disclosure` and `provider_entry` are new in 0.4.0. Both are OFF wherever
+# the block is absent, and are exactly neutral when off. That is a claim about
+# the two mechanisms only: 0.4.0 as a whole does not reproduce 0.3.0, because
+# T3's routine_benefit_per_mu moved from 22 to 52 on I2 P122. Compare against
+# `t3_labour_prior` or `pre_interview` for a like-for-like baseline.
+profiles:
+  fee_anchor: {}
+
+  # Restores the pre-interview T3 labour-saving value so the paired effect of
+  # the I2 P122 productivity correction can be measured on its own.
+  t3_labour_prior:
+    technology_overrides:
+      T3: {routine_benefit_per_mu: 22.0}
+
+  interview_low:
+    terrain_penalty_overlap: 0.65
+    terrain_reliability_multiplier: {plain: 1.0, hill: 0.95, mountain: 0.90}
+    service_settlement:
+      upfront_share: {T1: 1.0, T2: 0.25, T3: 0.25}
+      liquidity_penalty: 0.25
+      input_outlay_share: 0.17
+    disclosure: {weight: 0.005, regulatory_reuse: 1.0}
+    provider_entry:
+      entry_rate: 0.60
+      entry_trigger_utilisation: 0.75
+      min_viable_demand_mu: 200.0
+      max_entry_share_per_season: 0.12
+
+  interview_central:
+    terrain_penalty_overlap: 0.50
+    terrain_reliability_multiplier: {plain: 1.0, hill: 0.85, mountain: 0.70}
+    service_settlement:
+      upfront_share: {T1: 1.0, T2: 0.50, T3: 0.50}
+      liquidity_penalty: 0.50
+      input_outlay_share: 0.30
+    disclosure: {weight: 0.015, regulatory_reuse: 1.0}
+    provider_entry:
+      entry_rate: 0.40
+      entry_trigger_utilisation: 0.85
+      min_viable_demand_mu: 500.0
+      max_entry_share_per_season: 0.10
+
+  interview_high:
+    terrain_penalty_overlap: 0.35
+    terrain_reliability_multiplier: {plain: 1.0, hill: 0.70, mountain: 0.50}
+    service_settlement:
+      upfront_share: {T1: 1.0, T2: 0.75, T3: 0.75}
+      liquidity_penalty: 1.0
+      input_outlay_share: 0.47
+    disclosure: {weight: 0.030, regulatory_reuse: 1.0}
+    provider_entry:
+      entry_rate: 0.25
+      entry_trigger_utilisation: 0.92
+      min_viable_demand_mu: 1200.0
+      max_entry_share_per_season: 0.08

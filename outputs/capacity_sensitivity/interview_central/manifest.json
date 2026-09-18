@@ -1,0 +1,39 @@
+{
+  "reference": {
+    "coverage": 1.18,
+    "intensity": 0.45
+  },
+  "profile": "interview_central",
+  "seeds": [
+    20260910,
+    20260911,
+    20260912,
+    20260913,
+    20260914,
+    20260915,
+    20260916,
+    20260917,
+    20260918,
+    20260919,
+    20260920,
+    20260921,
+    20260922,
+    20260923,
+    20260924,
+    20260925,
+    20260926,
+    20260927,
+    20260928,
+    20260929
+  ],
+  "n_farmers": 150,
+  "seasons": 12,
+  "grid_points": 12,
+  "top2_invariant_points": 8,
+  "min_spearman": 0.8333,
+  "voucher_best_points": 12,
+  "best_separated_points": 2,
+  "min_voucher_best_share": 0.6,
+  "elapsed_seconds": 2126.3,
+  "interpretation": "Rank robustness of the policy ordering to the two least-anchored capacity parameters. Levels are expected to move; the question is the ordering."
+}

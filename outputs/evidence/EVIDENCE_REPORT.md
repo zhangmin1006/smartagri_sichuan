@@ -1,8 +1,8 @@
 # Sichuan Smart Agriculture — Evidence Collection Report
 
-Generated: 2026-08-25  
+Generated: 2026-09-15  
 Mode: curated (offline)  
-Records: 183
+Records: 191
 
 > Observed / Estimated / Simulated must stay distinguishable at all times.
 
@@ -94,22 +94,22 @@ Adoption ladder enforced throughout (coverage is never reported as adoption):
 | Category | Records |
 |---|---|
 | disruption | 56 |
-| policy | 73 |
-| technology | 54 |
+| policy | 75 |
+| technology | 60 |
 
 | Evidence grade | Records |
 |---|---|
 | A | 14 |
 | B | 61 |
-| C | 108 |
+| C | 116 |
 
 ## 6. Data gaps, ranked
 
 Priority 1 blocks calibration; 2 weakens a headline claim; 3 is desirable.
 
-- Priority 1: 53 records
+- Priority 1: 59 records
 - Priority 2: 19 records
-- Priority 3: 64 records
+- Priority 3: 66 records
 
 The single highest-value acquisition remains an anonymously linkable chain: **farmer and plot → policy receipt → verified technology use → shock exposure → loss → recovery**. Without it the adoption and effort rules can be structurally validated but not causally calibrated.
 

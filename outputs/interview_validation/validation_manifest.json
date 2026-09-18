@@ -1,0 +1,62 @@
+{
+  "seeds": [
+    20260910,
+    20260911,
+    20260912,
+    20260913,
+    20260914,
+    20260915,
+    20260916,
+    20260917,
+    20260918,
+    20260919
+  ],
+  "n_farmers": 150,
+  "seasons": 12,
+  "profiles": [
+    "fee_anchor",
+    "interview_central",
+    "interview_high"
+  ],
+  "python": "3.14.3",
+  "elapsed_seconds": 79.2,
+  "n_pass": 28,
+  "n_fail": 1,
+  "n_indeterminate": 1,
+  "source_hashes": {
+    "I1": "5bb2ce651d96ef4212dfab4aac057988d182b06bb72bd1129a42d16b0143411a",
+    "I2": "ac6eea21825dd7ba495a9efb9a2f3ffcc19286b3b23a2ba01032889647a7623c",
+    "I3": "a7657d085c719b968936cf9e7231f82851c02d50c4212144275ebe99c50ab75a",
+    "I4": "f0856ab4a0365608b4b05db37a064ee19a72dbb8bb224917c68f5d43823485e7",
+    "I5": "5e0ed2823ccc89e36cbcfefcf031551b87d0a204ff48e463c8423bba502e352e"
+  },
+  "code_hashes": {
+    "src\\evidence\\__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "src\\evidence\\collect.py": "90cebaaa41a589606aa675f3e6a42ec781326cf18cd4a8989b4bf13b7adadd7e",
+    "src\\evidence\\harvesters.py": "7f2a644cbbd59d086c00c47d3b8b3b8cb37a40a3a9876e08224383ef1f07228e",
+    "src\\evidence\\interview_calibration.py": "94713069e39f931807367f9d811d911cfdd5f27640d4611b11d3bf564ce5d9d0",
+    "src\\evidence\\interview_validation.py": "2069950cdae925d96dd05882703aae34807008ea2a1f1e0f7ad2cae0a405b9b1",
+    "src\\evidence\\literature_calibration.py": "96722ddd7d8f1bc46d4807559ee107d3b0c7b6ba6c0c2f424de955af91af895d",
+    "src\\evidence\\parameter_dossier.py": "ab66205f67ba5694cc398f730304a9ae6e500a68665c8a39debdbd91f618f15d",
+    "src\\evidence\\registry.py": "f867103e3591a3bf8b69092376279e09d25be961365e7857d569081b5d3777ed",
+    "src\\evidence\\report.py": "66a471e2437f66d60deb03e1656254faa2aba10b17c57a310da46c3ddd291193",
+    "src\\smartagri\\__init__.py": "5a61f73b651cce29afc0f87645bdfb31d7e7139476e1d3be1177ce33ccffa70d",
+    "src\\smartagri\\agents.py": "50b60a6228d4b9e121e0a80784f39831e4fe358d49ddbae2bbeeda23cb513fd1",
+    "src\\smartagri\\audit.py": "a49f5c3d3585a1c14e7640a03aa02205a7dc2441e7dfa78e8bf98ea3a04a2a83",
+    "src\\smartagri\\calibrate_shocks.py": "c7232933b965b5af9c52c972e152c77221f2b06522d03942df248b424a2ff740",
+    "src\\smartagri\\capacity_sensitivity.py": "b8fc0b3eda1745e044c2b9acab8f9a2f4fa8b1f4112a37f1ccd1e8af0e71641f",
+    "src\\smartagri\\contract.py": "4ea66af21538a06e21e188f23545cf7a3f48eaf119308f410fbb053704dfeced",
+    "src\\smartagri\\experiments.py": "78ae68388b83044a6df584d1144046a9dbab77090862533011f91eef0656aa6b",
+    "src\\smartagri\\integrity_audit.py": "b7b43dc627ae9d3f11a3d960342422ea5c9d0bf3699a7799a64d2cf24112848a",
+    "src\\smartagri\\lever_audit.py": "270a38e232f9dfdfe9a3bba7e58cd52f1474869ec8cbc6fcda7d14a58163a5ae",
+    "src\\smartagri\\model.py": "e8b443cee9332eadc9d5f703fa91d8231ff28bd63daca3e739efc9d6637092b0",
+    "src\\smartagri\\monte_carlo.py": "70ff5fff61e18d27d166c916d87ca9206e5c8591375e4bab6bc71fc7a0dc1e26",
+    "src\\smartagri\\replication.py": "dd2ff24f2b7e0be4744a35edfe0440991846081aed8d5a5ab0bc681ab66caacd",
+    "src\\smartagri\\risk_analysis.py": "c85edbd0ff46cc82ad225a27a7de14148628cd238bb506c013f77c344b0f41cc",
+    "src\\smartagri\\sd.py": "b673da59d9392268e10a6b02e494c5685536edd4944182bd007c65478e188676",
+    "src\\smartagri\\shocks.py": "8dd61f259dd3c112e396b291e855cdc40817fd863dff256f850b5349f012c5dc",
+    "src\\smartagri\\structural_audit.py": "608f1de901c4f8260eeab1afaa06290e8df4624dad328f5abc00edd2d84e612c",
+    "src\\smartagri\\validate.py": "1985d1082b854898859c3ea4751163c3495c5f42112d10342ebc893c26ec9dba"
+  },
+  "interpretation": "Pattern-oriented validation against qualitative and ordinal interview claims. Targets are not fitted. Passing is not a claim of predictive accuracy, and no target is a provincial estimate."
+}

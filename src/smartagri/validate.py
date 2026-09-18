@@ -317,13 +317,23 @@ def v5_extreme(n_farmers: int = 150) -> None:
 
     def none_cap(m):
         m.sd.capacity_units = 1e-3
-    d, _ = run(design=allD3, mutate=none_cap)
-    record("V5", "no capacity: waiting time at ceiling and effort collapses",
-           "wait 30 days, effort < 0.15",
-           f"wait {d.mean_wait_days.mean():.1f}, "
-           f"effort {d.effort_T3.mean():.3f}",
+    d, mz = run(design=allD3, mutate=none_cap)
+    # Score SERVICE-mode effort. effort_T3 also averages farmers who own
+    # their own machine and supply effort to themselves, which no service
+    # capacity setting can remove. Before the operating-entity tail (v0.4.3)
+    # nobody owned T3, so the pooled mean happened to measure service; after
+    # it, one owner at effort 0.25 kept the pooled mean at 0.246 while every
+    # service user delivered exactly zero, and this test failed for a reason
+    # that had nothing to do with capacity.
+    svc = [f.effort["T3"] for f in mz.farmers
+           if not f.exited and f.mode["T3"] == "service"]
+    svc_effort = float(np.mean(svc)) if svc else 0.0
+    record("V5", "no capacity: waiting time at ceiling and service effort collapses",
+           "wait 30 days, service-mode effort < 0.15",
+           f"wait {d.mean_wait_days.mean():.1f}, service effort {svc_effort:.3f} "
+           f"(pooled incl. own-equipment users {d.effort_T3.mean():.3f})",
            "PASS" if d.mean_wait_days.mean() > 25
-           and d.effort_T3.mean() < 0.15 else "FAIL")
+           and svc_effort < 0.15 else "FAIL")
 
     def no_ver(m):
         v = m.cfg["params"]["contract"]["verifiability"]

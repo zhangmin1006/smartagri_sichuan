@@ -1,0 +1,41 @@
+﻿Lever audit: 4 paired seeds, 150 farmers, 12 seasons, scenario 'baseline'
+
+   P1 subsidy_rate                     [0.0, 0.6]  6 moved
+   P1 cap_per_farm                     [0.0, 100000.0]  6 moved
+   P1 eligibility_min_area_mu          [0.0, 100.0]  6 moved
+   P1 disbursement_lag_days            [15, 365]  6 moved
+   P2 voucher_value_per_mu             [0.0, 15.0]  5 moved
+   P2 max_mu_per_farm                  [0.0, 200.0]  5 moved
+   P2 validity_days                    [30, 365]  INERT
+   P3 coverage_added_per_year          [0.0, 0.3]  5 moved
+   P3 mountain_allocation_share        [0.0, 0.8]  4 moved
+   P3 legacy_new_centres_per_year      [0, 80]  INERT
+   P3 legacy_units_per_centre          [2, 30]  INERT
+   P4 share_of_farmers_per_year        [0.0, 1.0]  5 moved
+   P4 legacy_slots_per_year            [0, 20000]  INERT
+   P4 skill_gain                       [0.02, 0.3]  4 moved
+   P4 decay_rate_annual                [0.0, 0.5]  4 moved
+   P5 lead_time_gain_days              [0.0, 2.0]  4 moved
+   P5 reserved_capacity_share          [0.0, 0.4]  5 moved
+   P5 false_alarm_penalty              [0.0, 0.2]  3 moved
+   P6 premium_subsidy_rate             [0.0, 0.9]  5 moved
+   P6 payout_lag_days                  [7, 180]  4 moved
+   P6 coverage_ratio                   [0.2, 1.0]  4 moved
+   P6 basis_risk                       [0.0, 0.4]  4 moved
+   P7 light_equipment_share            [0.0, 0.6]  5 moved
+   P7 remote_service_points            [0, 60]  5 moved
+   P7 transport_support                [0.0, 1.0]  4 moved
+
+25 levers swept, 4 inert.
+  INERT  P2 validity_days over [30, 365]
+  INERT  P3 legacy_new_centres_per_year over [0, 80]
+  INERT  P3 legacy_units_per_centre over [2, 30]
+  INERT  P4 legacy_slots_per_year over [0, 20000]
+
+An inert lever is not automatically a defect -- it may be
+dominated, or bind only outside the baseline regime -- but it
+always needs an explanation. Check first that something reads
+it: that is how mountain_allocation_share and
+false_alarm_penalty got to v0.4.9 unread.
+
+Written to C:\Users\3054109\OneDrive - Queen's University Belfast\Model building\sichuan\smartagri_sichuan\outputs\audit\lever_audit.json

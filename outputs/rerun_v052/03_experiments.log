@@ -1,0 +1,49 @@
+﻿==========================================================================
+EXPERIMENT SUITE  (n_farmers=500, seasons=12, reps=5, contract grid=25)
+==========================================================================
+
+[RQ1] adoption and effort ...
+  risk_quartile   n  c_farmer  area_mu  adopt_any  effective  service_T3  own_T3  adopt_T2  mean_effort
+Q1 least averse 125     0.198  266.248      0.776      0.424       0.536   0.072     0.088        0.274
+             Q2 125     0.385   88.432      0.600      0.384       0.456   0.032     0.072        0.240
+             Q3 125     0.498   36.604      0.552      0.344       0.392   0.008     0.056        0.212
+ Q4 most averse 125     0.645   12.598      0.416      0.256       0.360   0.000     0.024        0.154
+
+[RQ1] contract map over the (c1, c2) plane ...
+curvature   n  mean_effort  share_interior  mean_payment
+  concave 300        0.964           0.120         0.028
+   convex 300        0.802           0.547         0.124
+   linear  25        0.863           0.360         0.072
+
+[RQ1] verifiability experiment ...
+                            regime  mean_effort_T3  effective_use_rate  mean_loss_fraction  avoided_loss_fraction  mean_income
+     first-best (fully verifiable)          0.7971              0.5108              0.0491                 0.0085   75307.3906
+partial monitoring (as configured)          0.7408              0.4200              0.0498                 0.0077   75335.2820
+          no monitoring (shirking)          0.4503              0.0000              0.0533                 0.0043   75062.2092
+
+[RQ2] resilience under controlled shocks ...
+                             design  income_drop_pct  recovery_seasons  loss_shock_season  causal_mitigation_rate  naive_adopter_effect  selection_inflation  loss_adopters  loss_non_adopters  cumulative_loss_area
+          no shock (counterfactual)            0.000               0.0              0.000                   0.000                   NaN                  NaN          0.000              0.000                 0.000
+                         D1 drought            0.053               0.0              0.001                   0.016                 0.329               20.223          0.000              0.001                 0.001
+                           D2 flood            0.694               0.0              0.006                   0.092                 0.163                1.778          0.005              0.006                 0.006
+        D3 compound (tech degraded)           29.748               1.0              0.195                   0.029                -0.116               -3.968          0.204              0.183                 0.195
+D1 then D2 (repeat, different type)            0.053               0.0              0.001                   0.016                 0.324               19.903          0.000              0.001                 0.001
+            D2 then D3 (escalating)            0.694               0.0              0.006                   0.092                 0.179                1.951          0.005              0.006                 0.169
+       D3 twice (repeated compound)           29.748               2.0              0.195                   0.029                -0.093               -3.194          0.203              0.185                 0.359
+
+[RQ3] policy scenarios ...
+             scenario  mitigation_rate  avoided_loss  effective_use_rate  mean_wait_days  peak_wait_days  income_p10  exit_rate  fiscal_cost  equity_gap  mountain_gap
+             baseline           0.0381        0.0050              0.3051          2.8436          5.8063   2319.9081     0.0000 0.000000e+00      0.0085        0.0081
+            insurance           0.0335        0.0046              0.2795          2.7946          6.0571   2372.9454     0.0000 2.975663e+07      0.0080        0.0075
+           integrated           0.0441        0.0055              0.3521          3.5160          8.0722   2327.6770     0.0000 9.996395e+05      0.0086        0.0085
+      mountain_equity           0.0415        0.0053              0.3254          2.8842          5.8749   2326.4894     0.0000 9.808112e+05      0.0076        0.0071
+              subsidy           0.0377        0.0049              0.2819          2.3449          5.1214   1556.9630     0.0896 4.748169e+06      0.0075        0.0075
+ training_maintenance           0.0383        0.0050              0.3313          3.0149          6.6340   2326.1405     0.0000 5.040000e+05      0.0083        0.0077
+              voucher           0.0416        0.0055              0.3314          2.9463          6.2560   2328.4228     0.0000 2.059094e+05      0.0087        0.0084
+voucher_plus_capacity           0.0414        0.0053              0.3320          2.6014          5.1506   2328.3356     0.0000 2.642735e+05      0.0082        0.0081
+     warning_response           0.0383        0.0050              0.2949          4.1693          8.9887   2323.4876     0.0000 5.392004e+05      0.0084        0.0080
+
+Pareto-non-dominated scenarios: ['baseline', 'integrated', 'mountain_equity', 'subsidy', 'voucher', 'voucher_plus_capacity']
+
+Outputs -> C:\Users\3054109\OneDrive - Queen's University Belfast\Model building\sichuan\smartagri_sichuan\outputs\experiments
+Total runtime: 1494.6s

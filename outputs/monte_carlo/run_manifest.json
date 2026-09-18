@@ -1,13 +1,13 @@
 {
-  "model_version": "0.2.0",
-  "model_hash": "8de61f91de229e46",
-  "config_hash": "91ba3d0f810c30ac",
+  "model_version": "0.5.2",
+  "model_hash": "ea8e425c307917a0",
+  "config_hash": "78b511cbb3ca477b",
   "config": {
-    "n_farmers": 100,
-    "seasons": 6,
-    "min_reps": 4,
-    "max_reps": 8,
-    "batch_size": 2,
+    "n_farmers": 500,
+    "seasons": 12,
+    "min_reps": 100,
+    "max_reps": 400,
+    "batch_size": 25,
     "confidence": 0.95,
     "relative_half_width": 0.1,
     "seed0": 81001
@@ -23,11 +23,11 @@
     "voucher_plus_capacity",
     "warning_response"
   ],
-  "stochastic_rows": 72,
-  "stochastic_replicates": 8,
-  "epistemic_rows": 0,
-  "epistemic_parameter_draws": 0,
-  "epistemic_inner_replicates": 0,
+  "stochastic_rows": 1125,
+  "stochastic_replicates": 125,
+  "epistemic_rows": 1350,
+  "epistemic_parameter_draws": 30,
+  "epistemic_inner_replicates": 5,
   "metric_direction": {
     "mitigation_rate": "max",
     "effective_use_rate": "max",
@@ -47,10 +47,14 @@
     "fiscal_cumulative": 1000.0
   },
   "status": {
-    "converged": false,
-    "stop_reps": 8,
+    "converged": true,
+    "stop_reps": 125,
     "stopping_rule": "all policy-vs-baseline CI half-widths <= max(metric absolute tolerance, relative_half_width * |mean difference|)"
   },
-  "runtime_s": 1066.31,
-  "parameter_distributions": "uniform Latin-hypercube audit envelopes; not empirical posteriors"
+  "runtime_s": 28627.63,
+  "parameter_distributions": "uniform Latin-hypercube audit envelopes; not empirical posteriors",
+  "simulation_model_hash": "98036c926246a702",
+  "simulation_model_version": "0.4.8",
+  "resummarised": "2026-09-17T08:51:08",
+  "resummarise_note": "summaries recomputed from raw rows by the model_hash code; simulation_model_hash identifies the code that produced the rows"
 }

@@ -1,0 +1,14 @@
+﻿python.exe : Traceback (most recent call last):
+At C:\Users\3054109\AppData\Local\Temp\claude\C--Users-3054109-OneDrive---Queen-s-University-Belfast-Model-building-sic
+huan\0f64bed7-bc5b-44fd-9051-e1eda3f33dd2\scratchpad\rerun_all.ps1:34 char:3
++   & python @($s.a) *> "$log\$($s.n).log"
++   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Traceback (most recent call last)::String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "C:\Users\3054109\OneDrive - Queen's University Belfast\Model 
+building\sichuan\smartagri_sichuan\src\evidence\literature_calibration.py", line 43, in <module>
+    import requests
+ModuleNotFoundError: No module named 'requests'

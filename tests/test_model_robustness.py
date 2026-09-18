@@ -102,3 +102,35 @@ def test_common_seed_keeps_shock_path_identical_across_policies():
         model.run()
         paths.append([record.shocks for record in model.records])
     assert paths[0] == paths[1] == paths[2]
+
+
+def test_epistemic_intervals_are_computed_across_parameter_draws():
+    # Two draws with very different effects and five near-identical inner
+    # replicates each. Rows within a draw share parameters, so the interval
+    # must reflect two observations, not ten.
+    rows = []
+    for draw, effect in ((0, 0.01), (1, 0.05)):
+        for rep in range(5):
+            rows.append({"parameter_draw": draw, "rep": rep, "scenario": "baseline",
+                         "mitigation_rate": 0.10})
+            rows.append({"parameter_draw": draw, "rep": rep, "scenario": "policy",
+                         "mitigation_rate": 0.10 + effect + 1e-4 * rep})
+    raw = pd.DataFrame(rows)
+    for metric in ("effective_use_rate", "mean_wait_days", "income_p10",
+                   "equity_gap", "mountain_gap", "fiscal_cumulative"):
+        raw[metric] = 1.0
+    row = paired_differences(raw).query(
+        "scenario == 'policy' and metric == 'mitigation_rate'").iloc[0]
+    assert row.n_pairs == 2
+    assert row.inference_unit == "parameter_draw"
+    draw_means = np.array([0.01 + 2e-4, 0.05 + 2e-4])
+    assert np.isclose(row.mcse_difference, draw_means.std(ddof=1) / np.sqrt(2))
+
+
+def test_package_version_matches_configuration():
+    import re
+    from pathlib import Path
+    import smartagri
+    text = (Path(__file__).resolve().parents[1] / "config" / "model_params.yaml").read_text(encoding="utf-8")
+    declared = re.search(r'^\s*version:\s*"?([0-9][0-9.]*)"?', text, re.MULTILINE).group(1)
+    assert smartagri.__version__ == declared

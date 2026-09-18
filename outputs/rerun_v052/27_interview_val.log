@@ -1,0 +1,70 @@
+﻿Completed fee_anchor: 25s
+Completed interview_central: 54s
+Completed interview_high: 82s
+
+==============================================================================
+pass  fee_anchor             V1 Terrain gradient in effective use
+        plain 0.529 > hill 0.188 > mountain 0.071   [I5 P18/P25/P40; I3 P18/P19; I2 P107/P112/P135]
+pass  fee_anchor             V2 Terrain gradient in adoption
+        plain 0.903 > hill 0.368 > mountain 0.118   [I5 P18/P26/P31; I3 P18/P107; I2 P112/P114]
+pass  fee_anchor             V3 Effective use stays well below adoption
+        effective use / adoption = 0.564   [I3 P179/P180/P164; I2 P83/P84/P199/P204]
+pass  fee_anchor             V4 The queue binds at peak and clears in the slack season
+        peak wait 5.59 d vs slack 2.32 d (mean 4.14)   [I2 P12/P89/P165; I4 P30]
+pass  fee_anchor             V5 Uptake stays partial despite a favourable headline return
+        mean T1 adoption 0.375   [I2 P16/P128/P131 against I2 P24/P91/P204/P205]
+pass  fee_anchor             V6 Adoption rises with holding size
+        top area quartile 0.742 vs bottom 0.047   [I3 P118; I2 P193/P204; I4 P24]
+indeterminate  fee_anchor             V7 Adoption rises with liquidity
+        top liquidity quartile 0.468 vs bottom 0.466   [I2 P24/P145/P171]
+pass  fee_anchor             V11 Public spending per mu is of a realistic order
+        dearest scenario 145 CNY/mu against Dayi's 423   [I1 P12/P61 with I2 P10/P65]
+pass  fee_anchor             V10 The farm-size distribution reaches operating-entity scale
+        80.8% of area in holdings above 100 mu   [I2 P10/P65/P110/P193; I4 P14; I5 P18]
+pass  fee_anchor             V9 Hill adoption does not collapse to zero
+        hill adoption 0.368 against a discounted 0.15 floor   [I3 P13/P101 read against the adoption-state ladder]
+pass  interview_central      V1 Terrain gradient in effective use
+        plain 0.409 > hill 0.101 > mountain 0.016   [I5 P18/P25/P40; I3 P18/P19; I2 P107/P112/P135]
+pass  interview_central      V2 Terrain gradient in adoption
+        plain 0.756 > hill 0.213 > mountain 0.058   [I5 P18/P26/P31; I3 P18/P107; I2 P112/P114]
+pass  interview_central      V3 Effective use stays well below adoption
+        effective use / adoption = 0.539   [I3 P179/P180/P164; I2 P83/P84/P199/P204]
+pass  interview_central      V4 The queue binds at peak and clears in the slack season
+        peak wait 3.27 d vs slack 1.79 d (mean 2.76)   [I2 P12/P89/P165; I4 P30]
+pass  interview_central      V5 Uptake stays partial despite a favourable headline return
+        mean T1 adoption 0.290   [I2 P16/P128/P131 against I2 P24/P91/P204/P205]
+pass  interview_central      V6 Adoption rises with holding size
+        top area quartile 0.479 vs bottom 0.011   [I3 P118; I2 P193/P204; I4 P24]
+pass  interview_central      V7 Adoption rises with liquidity
+        top liquidity quartile 0.345 vs bottom 0.226   [I2 P24/P145/P171]
+pass  interview_central      V11 Public spending per mu is of a realistic order
+        dearest scenario 155 CNY/mu against Dayi's 423   [I1 P12/P61 with I2 P10/P65]
+pass  interview_central      V10 The farm-size distribution reaches operating-entity scale
+        80.8% of area in holdings above 100 mu   [I2 P10/P65/P110/P193; I4 P14; I5 P18]
+pass  interview_central      V9 Hill adoption does not collapse to zero
+        hill adoption 0.213 against a discounted 0.15 floor   [I3 P13/P101 read against the adoption-state ladder]
+pass  interview_high         V1 Terrain gradient in effective use
+        plain 0.201 > hill 0.040 > mountain 0.016   [I5 P18/P25/P40; I3 P18/P19; I2 P107/P112/P135]
+pass  interview_high         V2 Terrain gradient in adoption
+        plain 0.450 > hill 0.109 > mountain 0.031   [I5 P18/P26/P31; I3 P18/P107; I2 P112/P114]
+pass  interview_high         V3 Effective use stays well below adoption
+        effective use / adoption = 0.393   [I3 P179/P180/P164; I2 P83/P84/P199/P204]
+pass  interview_high         V4 The queue binds at peak and clears in the slack season
+        peak wait 1.70 d vs slack 1.53 d (mean 1.82)   [I2 P12/P89/P165; I4 P30]
+pass  interview_high         V5 Uptake stays partial despite a favourable headline return
+        mean T1 adoption 0.215   [I2 P16/P128/P131 against I2 P24/P91/P204/P205]
+pass  interview_high         V6 Adoption rises with holding size
+        top area quartile 0.082 vs bottom 0.000   [I3 P118; I2 P193/P204; I4 P24]
+pass  interview_high         V7 Adoption rises with liquidity
+        top liquidity quartile 0.068 vs bottom 0.008   [I2 P24/P145/P171]
+pass  interview_high         V11 Public spending per mu is of a realistic order
+        dearest scenario 145 CNY/mu against Dayi's 423   [I1 P12/P61 with I2 P10/P65]
+pass  interview_high         V10 The farm-size distribution reaches operating-entity scale
+        80.8% of area in holdings above 100 mu   [I2 P10/P65/P110/P193; I4 P14; I5 P18]
+FAIL  interview_high         V9 Hill adoption does not collapse to zero
+        hill adoption 0.109 against a discounted 0.15 floor   [I3 P13/P101 read against the adoption-state ladder]
+==============================================================================
+28 pass, 1 fail, 1 indeterminate -> C:\Users\3054109\OneDrive - Queen's University Belfast\Model building\sichuan\smartagri_sichuan\outputs\interview_validation
+An INDETERMINATE target is one whose measured effect is inside one standard error
+of zero on that profile: the test cannot discriminate there and neither a pass nor
+a fail from it would carry information. See _ordering_verdict.

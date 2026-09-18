@@ -1,4 +1,4 @@
-outcome,raw_slope,raw_slope_with_controls,orthogonal_slope
-adopt,-0.2566,0.2235,-0.0649
-used,-0.2286,0.2158,-0.0813
-effort,-0.0299,0.0643,-0.0165
+outcome,raw,raw_se,controls,ctl_se,orthogonal,orth_se,orth_t,sig
+adopt,-0.9271,0.1007,-0.0397,0.1061,0.0453,0.1279,0.35,no
+used,-0.9271,0.1007,-0.0397,0.1061,0.0453,0.1279,0.35,no
+effort,-0.2722,0.0368,0.0241,0.0393,0.0623,0.0537,1.16,no

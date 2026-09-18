@@ -1,0 +1,60 @@
+{
+  "model_version": "0.5.2",
+  "model_hash": "ea8e425c307917a0",
+  "config_hash": "78b511cbb3ca477b",
+  "config": {
+    "n_farmers": 500,
+    "seasons": 12,
+    "min_reps": 100,
+    "max_reps": 400,
+    "batch_size": 25,
+    "confidence": 0.95,
+    "relative_half_width": 0.1,
+    "seed0": 81001
+  },
+  "scenarios": [
+    "baseline",
+    "insurance",
+    "integrated",
+    "mountain_equity",
+    "subsidy",
+    "training_maintenance",
+    "voucher",
+    "voucher_plus_capacity",
+    "warning_response"
+  ],
+  "stochastic_rows": 1125,
+  "stochastic_replicates": 125,
+  "epistemic_rows": 1350,
+  "epistemic_parameter_draws": 30,
+  "epistemic_inner_replicates": 5,
+  "metric_direction": {
+    "mitigation_rate": "max",
+    "effective_use_rate": "max",
+    "mean_wait_days": "min",
+    "income_p10": "max",
+    "equity_gap": "min",
+    "mountain_gap": "min",
+    "fiscal_cumulative": "min"
+  },
+  "absolute_tolerance": {
+    "mitigation_rate": 0.001,
+    "effective_use_rate": 0.01,
+    "mean_wait_days": 0.25,
+    "income_p10": 100.0,
+    "equity_gap": 0.002,
+    "mountain_gap": 0.002,
+    "fiscal_cumulative": 1000.0
+  },
+  "status": {
+    "converged": true,
+    "stop_reps": 125,
+    "stopping_rule": "all policy-vs-baseline CI half-widths <= max(metric absolute tolerance, relative_half_width * |mean difference|)"
+  },
+  "runtime_s": 28627.63,
+  "parameter_distributions": "uniform Latin-hypercube audit envelopes; not empirical posteriors",
+  "simulation_model_hash": "98036c926246a702",
+  "simulation_model_version": "0.4.8",
+  "resummarised": "2026-09-17T08:51:08",
+  "resummarise_note": "summaries recomputed from raw rows by the model_hash code; simulation_model_hash identifies the code that produced the rows"
+}

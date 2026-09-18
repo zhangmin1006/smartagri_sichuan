@@ -1,0 +1,1 @@
+﻿{"output": "C:\\Users\\3054109\\OneDrive - Queen's University Belfast\\Model building\\sichuan\\smartagri_sichuan\\outputs\\monte_carlo", "converged": false, "stop_reps": 100, "stopping_rule": "all policy-vs-baseline CI half-widths <= max(metric absolute tolerance, relative_half_width * |mean difference|)"}

@@ -1,0 +1,46 @@
+﻿==========================================================================
+SHOCK CALIBRATION FROM ERA5 REANALYSIS, 1991-2024
+==========================================================================
+
+Fetching six Sichuan locations:
+  C1  Chengdu Plain (Dujiangyan-irrigated)    12419 days   34 years
+  C2  Deyang / Mianyang plain margin          12419 days   34 years
+  C3  Suining central basin hills             12419 days   34 years
+  C4  Yibin southern basin rim                12419 days   34 years
+  C5  Nanchong eastern basin                  12419 days   34 years
+  C6  Liangshan western mountains             12419 days   34 years
+
+--- calibrated hazard parameters ---
+
+D1  Seasonal summer drought (伏旱)
+   annual probability      0.211  (model prior varied)
+   severity Beta(a, b)     [0.432, 1.247]
+   mean severity           0.257
+   events observed         43 across 6 counties
+   spatial correlation     0.556
+   by county               C1=0.24, C2=0.21, C3=0.26, C4=0.15, C5=0.24, C6=0.18
+
+D2  Rainstorm, flood and waterlogging (暴雨洪涝)
+   annual probability      0.373  (model prior varied)
+   severity Beta(a, b)     [0.186, 0.347]
+   mean severity           0.349
+   events observed         76 across 6 counties
+   spatial correlation     0.237
+   by county               C1=0.65, C2=0.53, C3=0.21, C4=0.29, C5=0.50, C6=0.06
+
+D3  Compound heat-drought (高温干旱复合)
+   annual probability      0.078  (model prior varied)
+   severity Beta(a, b)     [2.545, 1.809]
+   mean severity           0.584
+   events observed         16 across 6 counties
+   spatial correlation     0.757
+   by county               C1=0.09, C2=0.09, C3=0.09, C4=0.06, C5=0.15, C6=0.00
+
+--- relative hazard exposure by terrain (plain = 1.00) ---
+   D1: hill=1.167, mountain=0.847, plain=1.0
+   D2: hill=0.521, mountain=0.167, plain=1.0
+   D3: hill=4.265, mountain=0.0, plain=1.0
+
+   mean spatial correlation across hazards: 0.516  (model used 0.650 by judgement)
+
+Outputs -> C:\Users\3054109\OneDrive - Queen's University Belfast\Model building\sichuan\smartagri_sichuan\outputs\calibration

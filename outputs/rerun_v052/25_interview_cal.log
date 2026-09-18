@@ -1,0 +1,18 @@
+﻿Completed pre_interview/baseline: 10 runs, 19s
+Completed fee_anchor/baseline: 20 runs, 31s
+Completed fee_anchor/voucher: 30 runs, 50s
+Completed fee_anchor/voucher_plus_capacity: 40 runs, 75s
+Completed fee_anchor/training_maintenance: 50 runs, 99s
+Completed t3_labour_prior/baseline: 60 runs, 117s
+Completed interview_low/baseline: 70 runs, 146s
+Completed interview_central/baseline: 80 runs, 184s
+Completed interview_central/voucher: 90 runs, 213s
+Completed interview_central/voucher_plus_capacity: 100 runs, 238s
+Completed interview_central/training_maintenance: 110 runs, 256s
+Completed interview_high/baseline: 120 runs, 274s
+Completed central_no_settlement/baseline: 130 runs, 292s
+Completed central_no_regional_penalty/baseline: 140 runs, 311s
+Completed central_no_disclosure/baseline: 150 runs, 326s
+Completed central_no_market_entry/baseline: 160 runs, 338s
+Completed central_trusted_data_space/baseline: 170 runs, 351s
+Saved paired comparison to C:\Users\3054109\OneDrive - Queen's University Belfast\Model building\sichuan\smartagri_sichuan\outputs\interview_calibration

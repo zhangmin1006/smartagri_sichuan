@@ -1,0 +1,32 @@
+﻿design 500 farmers x 12 seasons; 30 draws x 5 reps; resuming with 0 done
+draw 1/30 done, 21.3 min
+draw 2/30 done, 46.5 min
+draw 3/30 done, 57.5 min
+draw 4/30 done, 64.3 min
+draw 5/30 done, 73.0 min
+draw 6/30 done, 78.7 min
+draw 7/30 done, 88.2 min
+draw 8/30 done, 101.9 min
+draw 9/30 done, 108.5 min
+draw 10/30 done, 116.8 min
+draw 11/30 done, 121.9 min
+draw 12/30 done, 132.6 min
+draw 13/30 done, 141.1 min
+draw 14/30 done, 145.9 min
+draw 15/30 done, 150.9 min
+draw 16/30 done, 159.3 min
+draw 17/30 done, 173.1 min
+draw 18/30 done, 179.7 min
+draw 19/30 done, 191.0 min
+draw 20/30 done, 200.8 min
+draw 21/30 done, 205.2 min
+draw 22/30 done, 213.6 min
+draw 23/30 done, 222.4 min
+draw 24/30 done, 232.4 min
+draw 25/30 done, 239.4 min
+draw 26/30 done, 247.5 min
+draw 27/30 done, 253.5 min
+draw 28/30 done, 263.1 min
+draw 29/30 done, 272.3 min
+draw 30/30 done, 282.2 min
+{"output": "C:\\Users\\3054109\\OneDrive - Queen's University Belfast\\Model building\\sichuan\\smartagri_sichuan\\outputs\\monte_carlo", "epistemic_rows": 1350, "converged": true, "stop_reps": 125, "stopping_rule": "all policy-vs-baseline CI half-widths <= max(metric absolute tolerance, relative_half_width * |mean difference|)"}

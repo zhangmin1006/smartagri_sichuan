@@ -1,0 +1,478 @@
+[
+  {
+    "path": "population.n_cooperatives",
+    "moved": 0
+  },
+  {
+    "path": "population.operating_entities.share_by_terrain.plain",
+    "moved": 5
+  },
+  {
+    "path": "population.operating_entities.share_by_terrain.hill",
+    "moved": 6
+  },
+  {
+    "path": "population.operating_entities.share_by_terrain.mountain",
+    "moved": 0
+  },
+  {
+    "path": "population.operating_entities.mean_area_mu_by_terrain.plain",
+    "moved": 6
+  },
+  {
+    "path": "population.operating_entities.mean_area_mu_by_terrain.hill",
+    "moved": 6
+  },
+  {
+    "path": "population.operating_entities.mean_area_mu_by_terrain.mountain",
+    "moved": 0
+  },
+  {
+    "path": "population.operating_entities.sigma",
+    "moved": 6
+  },
+  {
+    "path": "population.operating_entities.max_area_mu",
+    "moved": 0
+  },
+  {
+    "path": "risk_attitude.farmer.params",
+    "moved": 6
+  },
+  {
+    "path": "risk_attitude.farmer.support",
+    "moved": 6
+  },
+  {
+    "path": "risk_attitude.farmer.covariates.log_area_mu",
+    "moved": 6
+  },
+  {
+    "path": "risk_attitude.farmer.covariates.education_years",
+    "moved": 6
+  },
+  {
+    "path": "risk_attitude.farmer.covariates.age_years",
+    "moved": 6
+  },
+  {
+    "path": "risk_attitude.farmer.covariates.cooperative_member",
+    "moved": 6
+  },
+  {
+    "path": "risk_attitude.farmer.covariates.liquidity_ratio",
+    "moved": 1
+  },
+  {
+    "path": "risk_attitude.farmer.covariates.prior_loss_experience",
+    "moved": 6
+  },
+  {
+    "path": "risk_attitude.farmer.covariates.digital_literacy",
+    "moved": 1
+  },
+  {
+    "path": "risk_attitude.farmer.prior_loss_proxy.terrain_weight.plain",
+    "moved": 1
+  },
+  {
+    "path": "risk_attitude.farmer.prior_loss_proxy.terrain_weight.hill",
+    "moved": 6
+  },
+  {
+    "path": "risk_attitude.farmer.prior_loss_proxy.terrain_weight.mountain",
+    "moved": 0
+  },
+  {
+    "path": "risk_attitude.farmer.prior_loss_proxy.centre",
+    "moved": 6
+  },
+  {
+    "path": "risk_attitude.farmer.stress_shift.input_price_shock",
+    "moved": 0
+  },
+  {
+    "path": "risk_attitude.farmer.stress_shift.recent_severe_loss",
+    "moved": 0
+  },
+  {
+    "path": "risk_attitude.farmer.stress_shift.stress_decay_per_season",
+    "moved": 0
+  },
+  {
+    "path": "risk_attitude.farmer.stress_shift.stress_cap",
+    "moved": 0
+  },
+  {
+    "path": "risk_attitude.provider.params",
+    "moved": 6
+  },
+  {
+    "path": "risk_attitude.provider.support",
+    "moved": 6
+  },
+  {
+    "path": "risk_attitude.provider.covariates.fleet_size",
+    "moved": 6
+  },
+  {
+    "path": "risk_attitude.provider.fleet_size_centre",
+    "moved": 6
+  },
+  {
+    "path": "risk_attitude.provider.covariates_not_implemented.years_operating",
+    "moved": 0
+  },
+  {
+    "path": "risk_attitude.provider.covariates_not_implemented.contract_diversification",
+    "moved": 0
+  },
+  {
+    "path": "risk_attitude.provider.covariates_not_implemented.debt_ratio",
+    "moved": 0
+  },
+  {
+    "path": "risk_attitude.government.c",
+    "moved": 0
+  },
+  {
+    "path": "contract.gamma_provider",
+    "moved": 6
+  },
+  {
+    "path": "contract.gamma_farmer_selfuse",
+    "moved": 6
+  },
+  {
+    "path": "contract.u_min_provider_base",
+    "moved": 6
+  },
+  {
+    "path": "contract.u_min_scaling_with_demand",
+    "moved": 6
+  },
+  {
+    "path": "contract.effort_max",
+    "moved": 6
+  },
+  {
+    "path": "contract.quantise_step",
+    "moved": 6
+  },
+  {
+    "path": "contract.verifiability.base_verifiability",
+    "moved": 0
+  },
+  {
+    "path": "contract.verifiability.with_T3_telemetry",
+    "moved": 6
+  },
+  {
+    "path": "contract.verifiability.with_T1_remote_sensing",
+    "moved": 6
+  },
+  {
+    "path": "contract.verifiability.with_T2_sensors",
+    "moved": 6
+  },
+  {
+    "path": "contract.verifiability.shirk_effort_multiplier",
+    "moved": 6
+  },
+  {
+    "path": "production.base_yield_value_per_mu",
+    "moved": 6
+  },
+  {
+    "path": "production.yield_cv",
+    "moved": 0
+  },
+  {
+    "path": "production.input_cost_per_mu",
+    "moved": 6
+  },
+  {
+    "path": "production.crop_calendar.sowing_month",
+    "moved": 0
+  },
+  {
+    "path": "production.crop_calendar.harvest_month",
+    "moved": 0
+  },
+  {
+    "path": "equipment_failure.terrain_multiplier.plain",
+    "moved": 5
+  },
+  {
+    "path": "equipment_failure.terrain_multiplier.hill",
+    "moved": 0
+  },
+  {
+    "path": "equipment_failure.terrain_multiplier.mountain",
+    "moved": 0
+  },
+  {
+    "path": "equipment_failure.peak_repair_multiplier",
+    "moved": 0
+  },
+  {
+    "path": "equipment_failure.default_repair_days",
+    "moved": 0
+  },
+  {
+    "path": "equipment_failure.season_days",
+    "moved": 1
+  },
+  {
+    "path": "equipment_failure.false_alarm_gain_per_downtime",
+    "moved": 6
+  },
+  {
+    "path": "equipment_failure.unrepaired_share",
+    "moved": 0
+  },
+  {
+    "path": "loss.non_power_outage_share",
+    "moved": 6
+  },
+  {
+    "path": "loss.max_total_mitigation",
+    "moved": 0
+  },
+  {
+    "path": "loss.stage_vulnerability.seedling",
+    "moved": 0
+  },
+  {
+    "path": "loss.stage_vulnerability.jointing",
+    "moved": 6
+  },
+  {
+    "path": "loss.stage_vulnerability.tasselling",
+    "moved": 1
+  },
+  {
+    "path": "loss.stage_vulnerability.flowering",
+    "moved": 5
+  },
+  {
+    "path": "loss.stage_vulnerability.grain_filling",
+    "moved": 0
+  },
+  {
+    "path": "loss.stage_vulnerability.maturity",
+    "moved": 1
+  },
+  {
+    "path": "loss.stage_vulnerability.harvest",
+    "moved": 0
+  },
+  {
+    "path": "behaviour.softmax_temperature",
+    "moved": 6
+  },
+  {
+    "path": "behaviour.social_learning_weight",
+    "moved": 6
+  },
+  {
+    "path": "behaviour.peer_network.k",
+    "moved": 6
+  },
+  {
+    "path": "behaviour.peer_network.p_rewire",
+    "moved": 6
+  },
+  {
+    "path": "behaviour.peer_network.within_county_bias",
+    "moved": 6
+  },
+  {
+    "path": "behaviour.belief_update.prior_efficacy_mean",
+    "moved": 6
+  },
+  {
+    "path": "behaviour.belief_update.prior_efficacy_sd",
+    "moved": 5
+  },
+  {
+    "path": "behaviour.belief_update.learning_rate_own",
+    "moved": 6
+  },
+  {
+    "path": "behaviour.belief_update.learning_rate_peer",
+    "moved": 6
+  },
+  {
+    "path": "behaviour.belief_update.learning_rate_hazard",
+    "moved": 6
+  },
+  {
+    "path": "behaviour.trust.initial",
+    "moved": 6
+  },
+  {
+    "path": "behaviour.trust.gain_on_success",
+    "moved": 6
+  },
+  {
+    "path": "behaviour.trust.loss_on_false_alarm",
+    "moved": 6
+  },
+  {
+    "path": "behaviour.trust.loss_on_service_failure",
+    "moved": 6
+  },
+  {
+    "path": "behaviour.trust.loss_on_payment_delay",
+    "moved": 0
+  },
+  {
+    "path": "behaviour.risk_framing.severe_share",
+    "moved": 6
+  },
+  {
+    "path": "behaviour.risk_framing.damage_mult_moderate",
+    "moved": 6
+  },
+  {
+    "path": "behaviour.risk_framing.damage_mult_severe",
+    "moved": 6
+  },
+  {
+    "path": "behaviour.frictions.switching_cost_share",
+    "moved": 6
+  },
+  {
+    "path": "behaviour.frictions.switching_cost_floor",
+    "moved": 6
+  },
+  {
+    "path": "behaviour.frictions.access_cost_scale",
+    "moved": 6
+  },
+  {
+    "path": "behaviour.frictions.learning_scale",
+    "moved": 5
+  },
+  {
+    "path": "behaviour.frictions.learning_decay",
+    "moved": 6
+  },
+  {
+    "path": "behaviour.frictions.subsidy_salience",
+    "moved": 6
+  },
+  {
+    "path": "behaviour.exit_rule.consecutive_bad_seasons",
+    "moved": 0
+  },
+  {
+    "path": "behaviour.exit_rule.liquidity_floor",
+    "moved": 0
+  },
+  {
+    "path": "behaviour.exit_rule.exit_probability_when_triggered",
+    "moved": 0
+  },
+  {
+    "path": "sd.dt_years",
+    "moved": 0
+  },
+  {
+    "path": "sd.stocks.government_budget.growth_rate",
+    "moved": 0
+  },
+  {
+    "path": "sd.stocks.government_budget.carryover_share",
+    "moved": 0
+  },
+  {
+    "path": "sd.stocks.service_capacity.initial_capacity_coverage",
+    "moved": 6
+  },
+  {
+    "path": "sd.stocks.service_capacity.initial_units",
+    "moved": 0
+  },
+  {
+    "path": "sd.stocks.service_capacity.unit_capacity_mu_per_day",
+    "moved": 6
+  },
+  {
+    "path": "sd.stocks.service_capacity.depreciation_rate",
+    "moved": 6
+  },
+  {
+    "path": "sd.stocks.service_capacity.fleet_replacement_share",
+    "moved": 5
+  },
+  {
+    "path": "sd.stocks.service_capacity.capacity_mobility",
+    "moved": 6
+  },
+  {
+    "path": "sd.stocks.service_capacity.demand_signal_smoothing",
+    "moved": 5
+  },
+  {
+    "path": "sd.stocks.service_capacity.commissioning_lag_years",
+    "moved": 0
+  },
+  {
+    "path": "sd.stocks.service_capacity.utilisation_ceiling",
+    "moved": 1
+  },
+  {
+    "path": "sd.stocks.capable_farmers.initial_share",
+    "moved": 0
+  },
+  {
+    "path": "sd.stocks.capable_farmers.training_throughput_per_year",
+    "moved": 0
+  },
+  {
+    "path": "sd.stocks.capable_farmers.skill_decay_rate",
+    "moved": 0
+  },
+  {
+    "path": "sd.stocks.capable_farmers.learning_by_doing_gain",
+    "moved": 0
+  },
+  {
+    "path": "sd.stocks.infrastructure_reliability.initial",
+    "moved": 6
+  },
+  {
+    "path": "sd.stocks.infrastructure_reliability.maintenance_rate",
+    "moved": 6
+  },
+  {
+    "path": "sd.stocks.infrastructure_reliability.degradation_rate",
+    "moved": 6
+  },
+  {
+    "path": "sd.stocks.infrastructure_reliability.shock_damage",
+    "moved": 6
+  },
+  {
+    "path": "sd.stocks.infrastructure_reliability.repair_time_years",
+    "moved": 6
+  },
+  {
+    "path": "sd.stocks.institutional_trust.initial",
+    "moved": 0
+  },
+  {
+    "path": "sd.stocks.institutional_trust.gain_per_delivered_outcome",
+    "moved": 0
+  },
+  {
+    "path": "sd.stocks.institutional_trust.loss_per_failure",
+    "moved": 0
+  },
+  {
+    "path": "sd.stocks.institutional_trust.decay_to_mean",
+    "moved": 0
+  }
+]

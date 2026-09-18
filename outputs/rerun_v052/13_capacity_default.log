@@ -1,0 +1,31 @@
+﻿sweeping under the DEFAULT specification (no interview mechanisms active)
+  done coverage=0.85 intensity=0.25 (34s)
+  done coverage=0.85 intensity=0.45 (70s)
+  done coverage=0.85 intensity=0.7 (106s)
+  done coverage=1.0 intensity=0.25 (131s)
+  done coverage=1.0 intensity=0.45 (155s)
+  done coverage=1.0 intensity=0.7 (180s)
+  done coverage=1.18 intensity=0.25 (206s)
+  done coverage=1.18 intensity=0.45 (232s)
+  done coverage=1.18 intensity=0.7 (257s)
+  done coverage=1.4 intensity=0.25 (283s)
+  done coverage=1.4 intensity=0.45 (309s)
+  done coverage=1.4 intensity=0.7 (334s)
+
+==============================================================================
+ coverage  intensity  spearman_vs_reference  top2_same_as_reference         best_scenario  baseline_mitigation  best_gain_pct  peak_wait_baseline  fulfilment_plain_baseline
+     0.85       0.25                 0.7667                   False               voucher              0.06491           14.0                8.72                      0.769
+     0.85       0.45                 0.9000                   False            integrated              0.06487           20.5               10.50                      0.686
+     0.85       0.70                 0.7167                   False            integrated              0.06542           13.7               10.41                      0.705
+     1.00       0.25                 0.7333                   False            integrated              0.06685           15.8                7.01                      0.818
+     1.00       0.45                 0.6667                   False               voucher              0.07254            5.3                7.00                      0.806
+     1.00       0.70                 0.8833                   False            integrated              0.06808           17.5                6.98                      0.854
+     1.18       0.25                 0.9333                    True            integrated              0.06874           11.6                6.25                      0.852
+     1.18       0.45                 1.0000                    True            integrated              0.06929           12.3                4.69                      0.899
+     1.18       0.70                 0.8833                   False voucher_plus_capacity              0.06953           14.3                5.32                      0.893
+     1.40       0.25                 0.8500                   False            integrated              0.06353           25.5                3.75                      0.946
+     1.40       0.45                 0.8000                   False       mountain_equity              0.06833           17.6                4.81                      0.882
+     1.40       0.70                 0.7333                   False       mountain_equity              0.07143           14.6                3.48                      0.945
+==============================================================================
+top-2 set unchanged at 2/12 grid points; minimum Spearman vs reference 0.667
+-> C:\Users\3054109\OneDrive - Queen's University Belfast\Model building\sichuan\smartagri_sichuan\outputs\capacity_sensitivity

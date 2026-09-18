@@ -1,0 +1,15 @@
+﻿{
+  "assessment": "share_with_caveats",
+  "runs": 170,
+  "seasons": 2040,
+  "paired_contrasts": 168,
+  "unique_runs": true,
+  "finite_headline_metrics": true,
+  "probability_bounds": true,
+  "common_shock_paths": true,
+  "paired_means_recomputed": true,
+  "source_code_config_hashes_match": true,
+  "empirical_fit_claimed": false,
+  "tests_distinct_passed": 23,
+  "tests_notes": "21 passed full suite; two added tests passed in targeted runs after correcting one test's prefixed UI field identifier"
+}

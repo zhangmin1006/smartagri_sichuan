@@ -62,7 +62,12 @@ bundles:
       eta_flood: 0.28
       eta_compound: 0.15
       capex_per_farm: 0.0
-      opex_per_mu: 2.0
+      # Interview I2 P131/P152, 2026-07-17: platform fee ~7 CNY/mu/YEAR.
+      # Proxy for T1 access, not a separately observed warning-only tariff.
+      # Annual subscription is accrued over model seasons; survey fees are
+      # ambiguous and are NOT added. See docs/04_interview_calibration.md.
+      service_price_per_mu_annual: 7.0
+      opex_per_mu: 0.0           # optional additional seasonal cost, not the fee
       # ROUTINE BENEFIT, currency per mu per season, accruing whether or not
       # a shock occurs. The model previously valued technology ONLY through
       # shock mitigation, which inverts the real economics: farmers hire
@@ -133,6 +138,26 @@ bundles:
       failure_rate_annual: 0.18
       repair_delay_days_prior: 9
       requires_water_source: true
+      # v0.4.9: declared so that config and code agree. T2 bought as a
+      # SERVICE is a dispatched job like T3 -- somebody has to come and
+      # run it -- so it consumes machinery capacity and queues. The code
+      # has always treated it that way with a hardcoded ("T2", "T3"):
+      # the missing flag was the error, not the behaviour, which is why
+      # the audit found `congestion_sensitive` declared and never read.
+      congestion_sensitive: true
+      # Sensors and fertigation hardware are installed AT THE FARM and stay
+      # there, whoever operates them -- which is exactly the equipment I3
+      # P18/P152 describe corroding in heat, humidity and ammonia, and what
+      # I4 P30's lagging third-party repair call-out is about. So T2 can
+      # break on the farmer's side even when it is bought as a service.
+      #
+      # T3 deliberately does NOT set this. It is a dispatched OPERATING
+      # service: the drone and the harvester belong to the provider, and a
+      # farmer whose booked machine breaks books another one. That shows up
+      # as provider capacity and queueing, which the model already has --
+      # charging it to the farmer as dead equipment too would count one
+      # breakdown in two places.
+      farm_installed: true
       power_dependent: true        # -> hit hard by D3
       terrain_fit: {plain: 1.0, hill: 0.75, mountain: 0.45}
     policy_levers: [P1, P3, P7]
@@ -177,15 +202,29 @@ bundles:
       capex_own_per_unit: 62000.0
       service_price_per_mu: 12.0
       opex_per_mu: 0.0
-      # T3: labour displaced. Knapsack spraying covers roughly 5-8 mu per
-      # person-day; a drone covers 300. At a rural wage near 130 CNY/day
-      # that is on the order of 20 CNY/mu of labour no longer bought, which
-      # is why the service sells at 12 CNY/mu at all.
-      routine_benefit_per_mu: 22.0
+      # T3: labour displaced. The 5-8 mu per person-day figure this value
+      # was built on is NOT what the operators report. Interview I2 P122
+      # (2026-07-17), the platform operator describing spraying in Dayi:
+      # "如果是一个工人，一个农民，一天打到两亩到三亩地" -- 2 to 3 mu per
+      # person-day, two to three times slower. The wage prior of about
+      # 130 CNY/day is unchanged and remains a prior; only the labour
+      # productivity term is interview-anchored. 130 / 2.5 = 52 CNY/mu of
+      # labour no longer bought, against 12 CNY/mu charged for the service.
+      # Range implied by the reported 2-3 mu/day: 43 to 65 CNY/mu.
+      # `t3_labour_prior` in interview_profiles.yaml restores 22.0 so the
+      # paired effect of this correction can be read off directly.
+      routine_benefit_per_mu: 52.0
       learning_cost: 0.25          # service mode: farmer learns little
       learning_cost_own: 0.60
       digital_literacy_threshold: 0.20
       availability_base: 0.90
+      # CORROBORATED, not changed, by three independent July-August 2026
+      # field reports: I2 P124 a drone sortie covers 50-60 mu on a 20-minute
+      # battery with one or two spares (I2 P116/P118); I3 P102 a Neijiang
+      # cooperative sows 500 mu of winter wheat in a day; I3 P102 drone
+      # fertilising takes one minute per mu, about 480 mu in an eight-hour
+      # day. All three bracket the 300 mu/unit/day already assumed, which is
+      # the only quantitative capacity parameter the interviews can check.
       capacity_mu_per_unit_per_day: 300.0
       failure_rate_annual: 0.22
       terrain_fit: {plain: 1.0, hill: 0.85, mountain: 0.55}

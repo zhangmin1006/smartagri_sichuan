@@ -94,7 +94,7 @@
       "severity_mean": 0.34932924004826504,
       "n_events": 76,
       "spatial_correlation_observed": 0.1238300179555669,
-      "spatial_correlation": 0.2367923762425981
+      "spatial_correlation": 0.23679237624259827
     },
     "D3": {
       "label": "Compound heat-drought (高温干旱复合)",
@@ -116,7 +116,7 @@
       "severity_mean": 0.5844718494861667,
       "n_events": 16,
       "spatial_correlation_observed": 0.44678373988722303,
-      "spatial_correlation": 0.7565649530755146,
+      "spatial_correlation": 0.7565649530755149,
       "event_years": [
         2002,
         2006,
@@ -144,5 +144,5 @@
       "plain": 1.0
     }
   },
-  "mean_spatial_correlation": 0.5163366231525072
+  "mean_spatial_correlation": 0.5163366231525073
 }

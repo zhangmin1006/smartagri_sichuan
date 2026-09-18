@@ -2,7 +2,7 @@
 DIS-D1-PAR-annual_probability_prior,disruption,D1,Seasonal summer drought,calibrated: annual_probability_prior,0.211,B,False,derived from ERA5 reanalysis 1991-2024
 DIS-D1-PAR-severity_distribution,disruption,D1,Seasonal summer drought,model prior: severity_distribution,beta,C,True,"prior for calibration, not a measurement"
 DIS-D1-PAR-severity_params,disruption,D1,Seasonal summer drought,calibrated: severity_params,"[0.43, 1.25]",B,False,derived from ERA5 reanalysis 1991-2024
-DIS-D1-PAR-spatial_correlation,disruption,D1,Seasonal summer drought,calibrated: spatial_correlation,0.446,B,False,derived from ERA5 reanalysis 1991-2024
+DIS-D1-PAR-spatial_correlation,disruption,D1,Seasonal summer drought,calibrated: spatial_correlation,0.556,B,False,derived from ERA5 reanalysis 1991-2024
 DIS-D1-PAR-probability_by_county,disruption,D1,Seasonal summer drought,calibrated: probability_by_county,"{'C1': 0.235, 'C2': 0.206, 'C3': 0.265, 'C4': 0.147, 'C5': 0.235, 'C6': 0.176}",B,False,derived from ERA5 reanalysis 1991-2024
 DIS-D1-PAR-n_events_observed,disruption,D1,Seasonal summer drought,calibrated: n_events_observed,43,B,False,derived from ERA5 reanalysis 1991-2024
 DIS-D1-PAR-hazard_definition,disruption,D1,Seasonal summer drought,calibrated: hazard_definition,SPI <= -0.8,B,False,derived from ERA5 reanalysis 1991-2024
@@ -12,7 +12,7 @@ DIS-D1-PAR-irrigation_offset,disruption,D1,Seasonal summer drought,model prior: 
 DIS-D2-PAR-annual_probability_prior,disruption,D2,"Rainstorm, flood and waterlogging",calibrated: annual_probability_prior,0.373,B,False,derived from ERA5 reanalysis 1991-2024
 DIS-D2-PAR-severity_distribution,disruption,D2,"Rainstorm, flood and waterlogging",model prior: severity_distribution,beta,C,True,"prior for calibration, not a measurement"
 DIS-D2-PAR-severity_params,disruption,D2,"Rainstorm, flood and waterlogging",calibrated: severity_params,"[0.19, 0.35]",B,False,derived from ERA5 reanalysis 1991-2024
-DIS-D2-PAR-spatial_correlation,disruption,D2,"Rainstorm, flood and waterlogging",calibrated: spatial_correlation,0.19,B,False,derived from ERA5 reanalysis 1991-2024
+DIS-D2-PAR-spatial_correlation,disruption,D2,"Rainstorm, flood and waterlogging",calibrated: spatial_correlation,0.237,B,False,derived from ERA5 reanalysis 1991-2024
 DIS-D2-PAR-probability_by_county,disruption,D2,"Rainstorm, flood and waterlogging",calibrated: probability_by_county,"{'C1': 0.647, 'C2': 0.529, 'C3': 0.206, 'C4': 0.294, 'C5': 0.5, 'C6': 0.059}",B,False,derived from ERA5 reanalysis 1991-2024
 DIS-D2-PAR-n_events_observed,disruption,D2,"Rainstorm, flood and waterlogging",calibrated: n_events_observed,76,B,False,derived from ERA5 reanalysis 1991-2024
 DIS-D2-PAR-hazard_definition,disruption,D2,"Rainstorm, flood and waterlogging",calibrated: hazard_definition,>= 2 rainstorm days,B,False,derived from ERA5 reanalysis 1991-2024
@@ -23,7 +23,7 @@ DIS-D2-PAR-action_window_days,disruption,D2,"Rainstorm, flood and waterlogging",
 DIS-D3-PAR-annual_probability_prior,disruption,D3,Compound heat-drought with power and network interruption,calibrated: annual_probability_prior,0.078,B,False,derived from ERA5 reanalysis 1991-2024
 DIS-D3-PAR-severity_distribution,disruption,D3,Compound heat-drought with power and network interruption,model prior: severity_distribution,beta,C,True,"prior for calibration, not a measurement"
 DIS-D3-PAR-severity_params,disruption,D3,Compound heat-drought with power and network interruption,calibrated: severity_params,"[2.54, 1.81]",B,False,derived from ERA5 reanalysis 1991-2024
-DIS-D3-PAR-spatial_correlation,disruption,D3,Compound heat-drought with power and network interruption,calibrated: spatial_correlation,0.542,B,False,derived from ERA5 reanalysis 1991-2024
+DIS-D3-PAR-spatial_correlation,disruption,D3,Compound heat-drought with power and network interruption,calibrated: spatial_correlation,0.757,B,False,derived from ERA5 reanalysis 1991-2024
 DIS-D3-PAR-probability_by_county,disruption,D3,Compound heat-drought with power and network interruption,calibrated: probability_by_county,"{'C1': 0.088, 'C2': 0.088, 'C3': 0.088, 'C4': 0.059, 'C5': 0.147, 'C6': 0.0}",B,False,derived from ERA5 reanalysis 1991-2024
 DIS-D3-PAR-n_events_observed,disruption,D3,Compound heat-drought with power and network interruption,calibrated: n_events_observed,16,B,False,derived from ERA5 reanalysis 1991-2024
 DIS-D3-PAR-hazard_definition,disruption,D3,Compound heat-drought with power and network interruption,calibrated: hazard_definition,SPI <= -1.0 and hot days >= county p75,B,False,derived from ERA5 reanalysis 1991-2024
@@ -35,7 +35,9 @@ TEC-T1-PAR-eta_drought,technology,T1,Digital early warning and agro-situation in
 TEC-T1-PAR-eta_flood,technology,T1,Digital early warning and agro-situation information,model prior: eta_flood,0.28,C,True,"prior for calibration, not a measurement"
 TEC-T1-PAR-eta_compound,technology,T1,Digital early warning and agro-situation information,model prior: eta_compound,0.15,C,True,"prior for calibration, not a measurement"
 TEC-T1-PAR-capex_per_farm,technology,T1,Digital early warning and agro-situation information,model prior: capex_per_farm,0.0,C,True,"prior for calibration, not a measurement"
-TEC-T1-PAR-opex_per_mu,technology,T1,Digital early warning and agro-situation information,model prior: opex_per_mu,2.0,C,True,"prior for calibration, not a measurement"
+TEC-T1-PAR-service_price_per_mu_annual,technology,T1,Digital early warning and agro-situation information,model prior: service_price_per_mu_annual,7.0,C,True,"prior for calibration, not a measurement"
+TEC-T1-PAR-opex_per_mu,technology,T1,Digital early warning and agro-situation information,model prior: opex_per_mu,0.0,C,True,"prior for calibration, not a measurement"
+TEC-T1-PAR-routine_benefit_per_mu,technology,T1,Digital early warning and agro-situation information,model prior: routine_benefit_per_mu,4.0,C,True,"prior for calibration, not a measurement"
 TEC-T1-PAR-learning_cost,technology,T1,Digital early warning and agro-situation information,model prior: learning_cost,0.15,C,True,"prior for calibration, not a measurement"
 TEC-T1-PAR-digital_literacy_threshold,technology,T1,Digital early warning and agro-situation information,model prior: digital_literacy_threshold,0.25,C,True,"prior for calibration, not a measurement"
 TEC-T1-PAR-availability_base,technology,T1,Digital early warning and agro-situation information,model prior: availability_base,0.92,C,True,"prior for calibration, not a measurement"
@@ -48,12 +50,15 @@ TEC-T2-PAR-eta_compound,technology,T2,"Smart irrigation, fertigation and field s
 TEC-T2-PAR-capex_per_mu,technology,T2,"Smart irrigation, fertigation and field sensing",model prior: capex_per_mu,420.0,C,True,"prior for calibration, not a measurement"
 TEC-T2-PAR-opex_per_mu,technology,T2,"Smart irrigation, fertigation and field sensing",model prior: opex_per_mu,35.0,C,True,"prior for calibration, not a measurement"
 TEC-T2-PAR-lifetime_years,technology,T2,"Smart irrigation, fertigation and field sensing",model prior: lifetime_years,8,C,True,"prior for calibration, not a measurement"
+TEC-T2-PAR-routine_benefit_per_mu,technology,T2,"Smart irrigation, fertigation and field sensing",model prior: routine_benefit_per_mu,30.0,C,True,"prior for calibration, not a measurement"
 TEC-T2-PAR-learning_cost,technology,T2,"Smart irrigation, fertigation and field sensing",model prior: learning_cost,0.45,C,True,"prior for calibration, not a measurement"
 TEC-T2-PAR-digital_literacy_threshold,technology,T2,"Smart irrigation, fertigation and field sensing",model prior: digital_literacy_threshold,0.4,C,True,"prior for calibration, not a measurement"
 TEC-T2-PAR-availability_base,technology,T2,"Smart irrigation, fertigation and field sensing",model prior: availability_base,0.88,C,True,"prior for calibration, not a measurement"
 TEC-T2-PAR-failure_rate_annual,technology,T2,"Smart irrigation, fertigation and field sensing",model prior: failure_rate_annual,0.18,C,True,"prior for calibration, not a measurement"
 TEC-T2-PAR-repair_delay_days_prior,technology,T2,"Smart irrigation, fertigation and field sensing",model prior: repair_delay_days_prior,9,C,True,"prior for calibration, not a measurement"
 TEC-T2-PAR-requires_water_source,technology,T2,"Smart irrigation, fertigation and field sensing",model prior: requires_water_source,True,C,True,"prior for calibration, not a measurement"
+TEC-T2-PAR-congestion_sensitive,technology,T2,"Smart irrigation, fertigation and field sensing",model prior: congestion_sensitive,True,C,True,"prior for calibration, not a measurement"
+TEC-T2-PAR-farm_installed,technology,T2,"Smart irrigation, fertigation and field sensing",model prior: farm_installed,True,C,True,"prior for calibration, not a measurement"
 TEC-T2-PAR-power_dependent,technology,T2,"Smart irrigation, fertigation and field sensing",model prior: power_dependent,True,C,True,"prior for calibration, not a measurement"
 TEC-T2-PAR-terrain_fit,technology,T2,"Smart irrigation, fertigation and field sensing",model prior: terrain_fit,"{'plain': 1.0, 'hill': 0.75, 'mountain': 0.45}",C,True,"prior for calibration, not a measurement"
 TEC-T3-PAR-eta_drought,technology,T3,Drone and BeiDou smart machinery operating services,model prior: eta_drought,0.1,C,True,"prior for calibration, not a measurement"
@@ -62,6 +67,7 @@ TEC-T3-PAR-eta_compound,technology,T3,Drone and BeiDou smart machinery operating
 TEC-T3-PAR-capex_own_per_unit,technology,T3,Drone and BeiDou smart machinery operating services,model prior: capex_own_per_unit,62000.0,C,True,"prior for calibration, not a measurement"
 TEC-T3-PAR-service_price_per_mu,technology,T3,Drone and BeiDou smart machinery operating services,model prior: service_price_per_mu,12.0,C,True,"prior for calibration, not a measurement"
 TEC-T3-PAR-opex_per_mu,technology,T3,Drone and BeiDou smart machinery operating services,model prior: opex_per_mu,0.0,C,True,"prior for calibration, not a measurement"
+TEC-T3-PAR-routine_benefit_per_mu,technology,T3,Drone and BeiDou smart machinery operating services,model prior: routine_benefit_per_mu,52.0,C,True,"prior for calibration, not a measurement"
 TEC-T3-PAR-learning_cost,technology,T3,Drone and BeiDou smart machinery operating services,model prior: learning_cost,0.25,C,True,"prior for calibration, not a measurement"
 TEC-T3-PAR-learning_cost_own,technology,T3,Drone and BeiDou smart machinery operating services,model prior: learning_cost_own,0.6,C,True,"prior for calibration, not a measurement"
 TEC-T3-PAR-digital_literacy_threshold,technology,T3,Drone and BeiDou smart machinery operating services,model prior: digital_literacy_threshold,0.2,C,True,"prior for calibration, not a measurement"
@@ -78,11 +84,13 @@ POL-P2-DV-voucher_value_per_mu,policy,P2,Per-mu service voucher,decision variabl
 POL-P2-DV-max_mu_per_farm,policy,P2,Per-mu service voucher,decision variable: max_mu_per_farm,"{'default': 30.0, 'range': [0.0, 200.0]}",C,True,
 POL-P2-DV-targeting,policy,P2,Per-mu service voucher,decision variable: targeting,"{'default': 'smallholder', 'options': ['universal', 'smallholder', 'remote', 'mountain']}",C,True,
 POL-P2-DV-validity_days,policy,P2,Per-mu service voucher,decision variable: validity_days,"{'default': 180, 'range': [30, 365]}",C,True,
-POL-P3-DV-new_centres_per_year,policy,P3,Service capacity expansion (regional machinery service centres),decision variable: new_centres_per_year,"{'default': 25, 'range': [0, 80]}",C,True,
-POL-P3-DV-units_per_centre,policy,P3,Service capacity expansion (regional machinery service centres),decision variable: units_per_centre,"{'default': 8, 'range': [2, 30]}",C,True,
+POL-P3-DV-coverage_added_per_year,policy,P3,Service capacity expansion (regional machinery service centres),decision variable: coverage_added_per_year,"{'default': 0.05, 'range': [0.0, 0.3]}",C,True,
 POL-P3-DV-mountain_allocation_share,policy,P3,Service capacity expansion (regional machinery service centres),decision variable: mountain_allocation_share,"{'default': 0.25, 'range': [0.0, 0.8]}",C,True,
-POL-P4-DV-slots_per_year,policy,P4,Digital skills training,decision variable: slots_per_year,"{'default': 3000, 'range': [0, 20000]}",C,True,
+POL-P3-DV-legacy_new_centres_per_year,policy,P3,Service capacity expansion (regional machinery service centres),decision variable: legacy_new_centres_per_year,"{'default': 25, 'range': [0, 80]}",C,True,
+POL-P3-DV-legacy_units_per_centre,policy,P3,Service capacity expansion (regional machinery service centres),decision variable: legacy_units_per_centre,"{'default': 8, 'range': [2, 30]}",C,True,
+POL-P4-DV-share_of_farmers_per_year,policy,P4,Digital skills training,decision variable: share_of_farmers_per_year,"{'default': 0.3, 'range': [0.0, 1.0]}",C,True,
 POL-P4-DV-followup_support,policy,P4,Digital skills training,decision variable: followup_support,"{'default': False, 'options': [True, False]}",C,True,
+POL-P4-DV-legacy_slots_per_year,policy,P4,Digital skills training,decision variable: legacy_slots_per_year,"{'default': 3000, 'range': [0, 20000]}",C,True,
 POL-P4-DV-skill_gain,policy,P4,Digital skills training,decision variable: skill_gain,"{'default': 0.12, 'range': [0.02, 0.3]}",C,True,
 POL-P4-DV-decay_rate_annual,policy,P4,Digital skills training,decision variable: decay_rate_annual,"{'default': 0.2, 'range': [0.0, 0.5]}",C,True,
 POL-P5-DV-lead_time_gain_days,policy,P5,Warning plus emergency operation guarantee,decision variable: lead_time_gain_days,"{'default': 0.5, 'range': [0.0, 2.0]}",C,True,

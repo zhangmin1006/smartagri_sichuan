@@ -66,6 +66,56 @@ def install_contract_cache():
 SCHEMA = load_schema()
 CACHE = install_contract_cache()
 
+# Three paired replicates by default: with one there is no interval at all, and
+# the model's audits found single runs and five-replicate tables mistaking noise
+# for policy effects (docs/05 sections 6K-6N).
+DEFAULT_REPLICATES = 3
+REPLICATION = ROOT / "outputs" / "replication_audit"
+
+
+@st.cache_data
+def load_reference() -> dict:
+    """Replicated reference results shipped with the model (audit rounds 12-14)."""
+    out = {}
+    pooled = REPLICATION / "mc_pooled.csv"
+    if pooled.exists():
+        out["pooled"] = pd.read_csv(pooled)
+    regimes = REPLICATION / "rq3_both_regimes_ci.csv"
+    if regimes.exists():
+        out["regimes"] = pd.read_csv(regimes)
+    return out
+
+
+def render_reference() -> None:
+    ref = load_reference()
+    pooled = ref.get("pooled")
+    if pooled is None or pooled.empty:
+        return
+    labels = {p["key"]: p["label"] for p in SCHEMA["presets"]}
+    n = int(pooled["pooled_n"].iloc[0])
+    with st.expander(f"参考结果：默认参数下各政策预设的效果（{n} 个配对种子，校准冲击）"):
+        st.caption(
+            "由模型自带的重复运行得到，与本页交互式运行相互独立。数值为相对基准的减灾率变化"
+            "（占基准减灾率的百分比）及 95% 区间；区间跨零表示与不采取政策无法区分。")
+        rows = []
+        regimes = ref.get("regimes")
+        for r in pooled.sort_values("pooled", ascending=False).itertuples():
+            lo, hi = r.pooled_rel_pct - r.pooled_rel_half, r.pooled_rel_pct + r.pooled_rel_half
+            row = {"政策预设": labels.get(r.scenario, r.scenario),
+                   "减灾率变化": f"{r.pooled_rel_pct:+.1f}%",
+                   "95% 区间": f"{lo:+.1f}% 至 {hi:+.1f}%",
+                   "判断": "与基准无法区分" if lo <= 0 <= hi else ("提升" if lo > 0 else "下降")}
+            if regimes is not None:
+                ex = regimes[(regimes.regime == "calibrated") & (regimes.scenario == r.scenario)
+                             & (regimes.metric == "exit_rate")]
+                if not ex.empty:
+                    row["农户退出率"] = f"{ex.level.iloc[0]:.3f}"
+            rows.append(row)
+        st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch")
+        st.caption(
+            "政策排序在较重的强加冲击组合下会变化（山区适应方案与整合方案无法区分），"
+            "因此可以引用政策分组，不宜引用排名先后与具体幅度。详见 docs/05 第 6K–6N 节。")
+
 
 def _field_key(prefix: str, field: dict) -> str:
     return f"{prefix}_{field['key'].replace('.', '_')}"
@@ -100,7 +150,7 @@ def initialise_state() -> None:
     _set_default("preset", "")
     _set_default("forced_pairs", [])
     _set_default("seed", int(SCHEMA["default_seed"]))
-    _set_default("replicates", 1)
+    _set_default("replicates", DEFAULT_REPLICATES)
     _set_default("compare_baseline", True)
 
 
@@ -125,7 +175,7 @@ def reset_controls() -> None:
     st.session_state["preset"] = ""
     st.session_state["forced_pairs"] = []
     st.session_state["seed"] = int(SCHEMA["default_seed"])
-    st.session_state["replicates"] = 1
+    st.session_state["replicates"] = DEFAULT_REPLICATES
     st.session_state["compare_baseline"] = True
     st.session_state.pop("last_result", None)
 
@@ -313,8 +363,13 @@ def render_results(result: dict) -> None:
                         format_value(item["diff"], objective["fmt"], signed=True),
                         delta_color="normal" if objective["direction"] == "max" else "inverse",
                     )
-                    if item["distinguishable"] is False:
-                        st.caption("与重复间波动无法区分")
+                    half = item.get("half95")
+                    if half is None:
+                        st.caption("仅 1 次重复，无法估计区间")
+                    elif item["distinguishable"] is False:
+                        st.caption(f"与随机波动无法区分（配对 95% 区间 ±{format_value(half, objective['fmt'])}）")
+                    else:
+                        st.caption(f"配对 95% 区间 ±{format_value(half, objective['fmt'])}")
     else:
         st.info("本次未运行基准情景，因此只显示政策情景结果。")
 
@@ -356,6 +411,8 @@ def render_results(result: dict) -> None:
             row.update({
                 "基准情景": format_value(item["baseline"], style),
                 "差异": format_value(item["diff"], style, signed=True),
+                "配对 95% 区间": ("—" if item.get("half95") is None
+                                  else "±" + format_value(item["half95"], style)),
                 "相对变化": "—" if item["rel"] is None else f"{item['rel']:+.1%}",
             })
         rows.append(row)
@@ -382,7 +439,8 @@ with st.sidebar:
     st.subheader("运行设置")
     st.number_input("随机种子", min_value=1, max_value=99_999_999, step=1, key="seed")
     st.number_input("重复次数", min_value=1, max_value=10, step=1, key="replicates",
-                    help="建议至少重复 3 次，以判断政策效应是否超过随机波动。")
+                    help="每次重复中政策与基准共用同一随机种子，效果按逐次配对差值计算 95% 区间。"
+                         "1 次重复无法给出区间；政策效果较小时，10 次重复也可能不足以区分。")
     st.checkbox("同时运行配对基准情景", key="compare_baseline",
                 help="政策与基准使用同一随机种子和天气路径。")
     st.caption(f"模型版本 {SCHEMA['model_version']}")
@@ -494,11 +552,15 @@ st.markdown(
       <strong>结果性质说明：</strong>
       契约核心已对照 Guo, H. (2015) <em>Optimal ordering decision and incentives for yield improvement under random demand</em>.
       PhD thesis. McMaster University. 结果验证通过；其余为<strong>条件性情景推演，而非预测</strong>。
+      影响结果的关键参数（服务商努力成本、服务商风险厌恶、机械服务的防洪效率）仍是有依据的先验值而非实测值；
+      交互式运行的重复次数有限，请以上方经充分重复的参考结果判断政策分组。
     </div>
     """,
     unsafe_allow_html=True,
 )
 st.write("")
+
+render_reference()
 
 if st.button("运行仿真", type="primary", width="stretch"):
     spec = collect_spec()

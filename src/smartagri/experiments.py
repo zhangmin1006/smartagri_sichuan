@@ -21,6 +21,16 @@ Usage
 -----
     python -m smartagri.experiments --quick
     python -m smartagri.experiments --full --reps 5
+
+Replication
+-----------
+RQ1 and RQ2 here run ONE seed, and RQ3 five replicates under an imposed shock
+mix. Audit rounds 12-13 found that none of those RQ3 contrasts is resolved, that
+one-seed RQ2 income drops were unrepresentative, and that a one-seed "wrong sign"
+did not survive replication. Use these runs for development only. Every figure
+the documents report comes from the replicated runs:
+
+    python -m smartagri.replication --all --workers 13
 """
 
 from __future__ import annotations
@@ -452,6 +462,8 @@ def main(argv=None) -> int:
     (out / "run_meta.json").write_text(json.dumps(meta, indent=2))
     print(f"\nOutputs -> {out}")
     print(f"Total runtime: {meta['runtime_s']}s")
+    print("NOTE: single-seed RQ1/RQ2 and few-replicate RQ3 results are for development; "
+          "report the replicated runs (python -m smartagri.replication --all).")
     return 0
 
 

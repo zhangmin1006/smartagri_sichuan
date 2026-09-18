@@ -9,6 +9,8 @@ looking correct while every scenario returned the same answer.
     python webapp/test_webapp.py
 """
 
+import math
+import statistics
 import sys
 from pathlib import Path
 
@@ -122,13 +124,27 @@ def test_paired_and_forced():
     wd = runner.temp_workdir()
     cfg = runner.build_config_dir({"population": {"n_farmers": 150, "seasons": 5}}, wd)
 
-    pol = runner.run_scenario(cfg, {"P3": {"new_centres_per_year": 20}}, 3, 1, None)
+    pol = runner.run_scenario(cfg, {"P3": {"coverage_added_per_year": 0.15}}, 3, 1, None)
     base = runner.run_scenario(cfg, {}, 3, 1, None)
     cmp_ = runner.compare(pol, base)
     check("comparison produced", "mean_wait_days" in cmp_)
     check("capacity expansion reduces wait",
           cmp_["mean_wait_days"]["diff"] < 0,
           f"{cmp_['mean_wait_days']['diff']:.2f} days")
+
+    # With several replicates the interval must come from the paired per-seed
+    # differences (both arms share each seed's weather), not from the two
+    # arms' spreads combined.
+    pol3 = runner.run_scenario(cfg, {"P3": {"coverage_added_per_year": 0.15}}, 3, 3, None)
+    base3 = runner.run_scenario(cfg, {}, 3, 3, None)
+    c3 = runner.compare(pol3, base3)["mean_wait_days"]
+    diffs = [p - b for p, b in zip(pol3["summary"]["mean_wait_days"]["values"],
+                                   base3["summary"]["mean_wait_days"]["values"])]
+    check("paired interval reported", c3["half95"] is not None and c3["n_pairs"] == 3)
+    check("interval is the t interval of the per-seed differences",
+          abs(c3["half95"] - 4.302653 * statistics.stdev(diffs) / math.sqrt(3)) < 1e-6
+          and abs(c3["diff"] - statistics.fmean(diffs)) < 1e-12,
+          f"half95={c3['half95']:.3f}")
 
     # Same seed, same config, no policy -> identical weather. If this drifts,
     # the pairing that every reported policy effect depends on is broken.

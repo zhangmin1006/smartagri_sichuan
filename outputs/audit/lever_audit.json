@@ -1,0 +1,652 @@
+[
+  {
+    "instrument": "P1",
+    "variable": "subsidy_rate",
+    "range": [
+      0.0,
+      0.6
+    ],
+    "mean_delta": {
+      "effective_use": -0.014826919156289073,
+      "adoption_mean": 0.11250122750826654,
+      "trust": 0.020163119459051207,
+      "spend_total": 1753036.1672217762,
+      "upland_effective_use": -0.009897523864305573,
+      "exited": 0.10833333333333334
+    },
+    "sd_delta": {
+      "effective_use": 0.04069740134069838,
+      "adoption_mean": 0.024725151888442338,
+      "trust": 0.006127756401900413,
+      "spend_total": 170098.1026445488,
+      "upland_effective_use": 0.07983537291650068,
+      "exited": 0.019075871903765994
+    },
+    "n_outcomes_moved": 6,
+    "inert": false
+  },
+  {
+    "instrument": "P1",
+    "variable": "cap_per_farm",
+    "range": [
+      0.0,
+      100000.0
+    ],
+    "mean_delta": {
+      "effective_use": 0.006287252511567587,
+      "adoption_mean": 0.04099849604986591,
+      "trust": 0.007630690264339768,
+      "spend_total": 826460.4991826,
+      "upland_effective_use": 0.012004170166483596,
+      "exited": 0.05
+    },
+    "sd_delta": {
+      "effective_use": 0.06729475224148428,
+      "adoption_mean": 0.017493105745452573,
+      "trust": 0.003816993876918411,
+      "spend_total": 44102.245424807945,
+      "upland_effective_use": 0.06784507898884357,
+      "exited": 0.013743685418725535
+    },
+    "n_outcomes_moved": 6,
+    "inert": false
+  },
+  {
+    "instrument": "P1",
+    "variable": "eligibility_min_area_mu",
+    "range": [
+      0.0,
+      100.0
+    ],
+    "mean_delta": {
+      "effective_use": -0.014373959373959383,
+      "adoption_mean": -0.029766344766344793,
+      "trust": 0.004192074028263992,
+      "spend_total": -245214.842280511,
+      "upland_effective_use": -0.015622677443329621,
+      "exited": -0.055
+    },
+    "sd_delta": {
+      "effective_use": 0.029251730483991732,
+      "adoption_mean": 0.01797980232269908,
+      "trust": 0.009522290982334784,
+      "spend_total": 19625.188937750918,
+      "upland_effective_use": 0.06789692855223213,
+      "exited": 0.01092906420717
+    },
+    "n_outcomes_moved": 6,
+    "inert": false
+  },
+  {
+    "instrument": "P1",
+    "variable": "disbursement_lag_days",
+    "range": [
+      15,
+      365
+    ],
+    "mean_delta": {
+      "effective_use": 0.007654621352639002,
+      "adoption_mean": -0.009430059706692737,
+      "trust": -0.007856668644692352,
+      "spend_total": -267399.6560584166,
+      "upland_effective_use": -0.0008662901973211477,
+      "exited": -0.04666666666666666
+    },
+    "sd_delta": {
+      "effective_use": 0.08588081397084635,
+      "adoption_mean": 0.0118298587162079,
+      "trust": 0.007608438855996973,
+      "spend_total": 40000.39327393293,
+      "upland_effective_use": 0.01665637094641825,
+      "exited": 0.013333333333333329
+    },
+    "n_outcomes_moved": 6,
+    "inert": false
+  },
+  {
+    "instrument": "P2",
+    "variable": "voucher_value_per_mu",
+    "range": [
+      0.0,
+      15.0
+    ],
+    "mean_delta": {
+      "effective_use": 0.06999999999999999,
+      "adoption_mean": 0.04944444444444447,
+      "trust": 0.029024256327893128,
+      "spend_total": 105379.46647858314,
+      "upland_effective_use": 0.045138888888888895,
+      "exited": 0.0
+    },
+    "sd_delta": {
+      "effective_use": 0.09073771725877465,
+      "adoption_mean": 0.027278852660424267,
+      "trust": 0.005751243579427412,
+      "spend_total": 11518.704234259547,
+      "upland_effective_use": 0.09678722128309968,
+      "exited": 0.0
+    },
+    "n_outcomes_moved": 5,
+    "inert": false
+  },
+  {
+    "instrument": "P2",
+    "variable": "max_mu_per_farm",
+    "range": [
+      0.0,
+      200.0
+    ],
+    "mean_delta": {
+      "effective_use": 0.016666666666666663,
+      "adoption_mean": 0.024999999999999994,
+      "trust": 0.016529818984128572,
+      "spend_total": 53336.373273193545,
+      "upland_effective_use": -0.006944444444444444,
+      "exited": 0.0
+    },
+    "sd_delta": {
+      "effective_use": 0.0670820393249937,
+      "adoption_mean": 0.0032867109906108815,
+      "trust": 0.00557846871437686,
+      "spend_total": 6865.035028560695,
+      "upland_effective_use": 0.053341289915754236,
+      "exited": 0.0
+    },
+    "n_outcomes_moved": 5,
+    "inert": false
+  },
+  {
+    "instrument": "P2",
+    "variable": "validity_days",
+    "range": [
+      30,
+      365
+    ],
+    "mean_delta": {
+      "effective_use": 0.0,
+      "adoption_mean": 0.0,
+      "trust": 0.0,
+      "spend_total": 0.0,
+      "upland_effective_use": 0.0,
+      "exited": 0.0
+    },
+    "sd_delta": {
+      "effective_use": 0.0,
+      "adoption_mean": 0.0,
+      "trust": 0.0,
+      "spend_total": 0.0,
+      "upland_effective_use": 0.0,
+      "exited": 0.0
+    },
+    "n_outcomes_moved": 0,
+    "inert": true
+  },
+  {
+    "instrument": "P3",
+    "variable": "coverage_added_per_year",
+    "range": [
+      0.0,
+      0.3
+    ],
+    "mean_delta": {
+      "effective_use": 0.013333333333333329,
+      "adoption_mean": 0.012222222222222218,
+      "trust": 0.0033262096959681547,
+      "spend_total": 100659.22614899762,
+      "upland_effective_use": 0.006944444444444441,
+      "exited": 0.0
+    },
+    "sd_delta": {
+      "effective_use": 0.05868938953886335,
+      "adoption_mean": 0.018223577185396363,
+      "trust": 0.005842978482234691,
+      "spend_total": 22833.84908384055,
+      "upland_effective_use": 0.05445967757416015,
+      "exited": 0.0
+    },
+    "n_outcomes_moved": 5,
+    "inert": false
+  },
+  {
+    "instrument": "P3",
+    "variable": "mountain_allocation_share",
+    "range": [
+      0.0,
+      0.8
+    ],
+    "mean_delta": {
+      "effective_use": 0.04999999999999999,
+      "adoption_mean": 0.026666666666666658,
+      "trust": 0.0020138351653598008,
+      "spend_total": 0.0,
+      "upland_effective_use": 0.0798611111111111,
+      "exited": 0.0
+    },
+    "sd_delta": {
+      "effective_use": 0.03574601764921202,
+      "adoption_mean": 0.008164965809277266,
+      "trust": 0.004178485656436445,
+      "spend_total": 0.0,
+      "upland_effective_use": 0.026670644957877115,
+      "exited": 0.0
+    },
+    "n_outcomes_moved": 4,
+    "inert": false
+  },
+  {
+    "instrument": "P3",
+    "variable": "legacy_new_centres_per_year",
+    "range": [
+      0,
+      80
+    ],
+    "mean_delta": {
+      "effective_use": 0.0,
+      "adoption_mean": 0.0,
+      "trust": 0.0,
+      "spend_total": 0.0,
+      "upland_effective_use": 0.0,
+      "exited": 0.0
+    },
+    "sd_delta": {
+      "effective_use": 0.0,
+      "adoption_mean": 0.0,
+      "trust": 0.0,
+      "spend_total": 0.0,
+      "upland_effective_use": 0.0,
+      "exited": 0.0
+    },
+    "n_outcomes_moved": 0,
+    "inert": true
+  },
+  {
+    "instrument": "P3",
+    "variable": "legacy_units_per_centre",
+    "range": [
+      2,
+      30
+    ],
+    "mean_delta": {
+      "effective_use": 0.0,
+      "adoption_mean": 0.0,
+      "trust": 0.0,
+      "spend_total": 0.0,
+      "upland_effective_use": 0.0,
+      "exited": 0.0
+    },
+    "sd_delta": {
+      "effective_use": 0.0,
+      "adoption_mean": 0.0,
+      "trust": 0.0,
+      "spend_total": 0.0,
+      "upland_effective_use": 0.0,
+      "exited": 0.0
+    },
+    "n_outcomes_moved": 0,
+    "inert": true
+  },
+  {
+    "instrument": "P4",
+    "variable": "share_of_farmers_per_year",
+    "range": [
+      0.0,
+      1.0
+    ],
+    "mean_delta": {
+      "effective_use": 0.01999999999999999,
+      "adoption_mean": 0.006666666666666668,
+      "trust": 0.003361246414901403,
+      "spend_total": 270000.0,
+      "upland_effective_use": -0.008680555555555556,
+      "exited": 0.0
+    },
+    "sd_delta": {
+      "effective_use": 0.05676462121975466,
+      "adoption_mean": 0.018790593916986398,
+      "trust": 0.003973282159306278,
+      "spend_total": 0.0,
+      "upland_effective_use": 0.07105340947805946,
+      "exited": 0.0
+    },
+    "n_outcomes_moved": 5,
+    "inert": false
+  },
+  {
+    "instrument": "P4",
+    "variable": "legacy_slots_per_year",
+    "range": [
+      0,
+      20000
+    ],
+    "mean_delta": {
+      "effective_use": 0.0,
+      "adoption_mean": 0.0,
+      "trust": 0.0,
+      "spend_total": 0.0,
+      "upland_effective_use": 0.0,
+      "exited": 0.0
+    },
+    "sd_delta": {
+      "effective_use": 0.0,
+      "adoption_mean": 0.0,
+      "trust": 0.0,
+      "spend_total": 0.0,
+      "upland_effective_use": 0.0,
+      "exited": 0.0
+    },
+    "n_outcomes_moved": 0,
+    "inert": true
+  },
+  {
+    "instrument": "P4",
+    "variable": "skill_gain",
+    "range": [
+      0.02,
+      0.3
+    ],
+    "mean_delta": {
+      "effective_use": 0.01666666666666665,
+      "adoption_mean": 0.006666666666666696,
+      "trust": -0.0005023583500940454,
+      "spend_total": 0.0,
+      "upland_effective_use": 0.0069444444444444475,
+      "exited": 0.0
+    },
+    "sd_delta": {
+      "effective_use": 0.06403124237432849,
+      "adoption_mean": 0.018525924445036764,
+      "trust": 0.0018241652958354913,
+      "spend_total": 0.0,
+      "upland_effective_use": 0.03366444345428007,
+      "exited": 0.0
+    },
+    "n_outcomes_moved": 4,
+    "inert": false
+  },
+  {
+    "instrument": "P4",
+    "variable": "decay_rate_annual",
+    "range": [
+      0.0,
+      0.5
+    ],
+    "mean_delta": {
+      "effective_use": -0.02500000000000001,
+      "adoption_mean": -0.018333333333333354,
+      "trust": -0.0018513400856450118,
+      "spend_total": 0.0,
+      "upland_effective_use": -0.0798611111111111,
+      "exited": 0.0
+    },
+    "sd_delta": {
+      "effective_use": 0.0341158158174312,
+      "adoption_mean": 0.03393439567572324,
+      "trust": 0.009164284279943829,
+      "spend_total": 0.0,
+      "upland_effective_use": 0.07864410870073697,
+      "exited": 0.0
+    },
+    "n_outcomes_moved": 4,
+    "inert": false
+  },
+  {
+    "instrument": "P5",
+    "variable": "lead_time_gain_days",
+    "range": [
+      0.0,
+      2.0
+    ],
+    "mean_delta": {
+      "effective_use": -0.025000000000000015,
+      "adoption_mean": 0.006666666666666682,
+      "trust": 0.0006530617656302917,
+      "spend_total": 0.0,
+      "upland_effective_use": -0.0034722222222222238,
+      "exited": 0.0
+    },
+    "sd_delta": {
+      "effective_use": 0.05799904213768439,
+      "adoption_mean": 0.011967032904743337,
+      "trust": 0.006711419980254564,
+      "spend_total": 0.0,
+      "upland_effective_use": 0.05609546674098441,
+      "exited": 0.0
+    },
+    "n_outcomes_moved": 4,
+    "inert": false
+  },
+  {
+    "instrument": "P5",
+    "variable": "reserved_capacity_share",
+    "range": [
+      0.0,
+      0.4
+    ],
+    "mean_delta": {
+      "effective_use": 0.01166666666666668,
+      "adoption_mean": -0.022777777777777806,
+      "trust": -0.0013734583368770342,
+      "spend_total": 315077.8252402288,
+      "upland_effective_use": -0.006944444444444451,
+      "exited": 0.0
+    },
+    "sd_delta": {
+      "effective_use": 0.04930066485916344,
+      "adoption_mean": 0.013732452327009205,
+      "trust": 0.01066412739411852,
+      "spend_total": 71473.22492377131,
+      "upland_effective_use": 0.021960261528947075,
+      "exited": 0.0
+    },
+    "n_outcomes_moved": 5,
+    "inert": false
+  },
+  {
+    "instrument": "P5",
+    "variable": "false_alarm_penalty",
+    "range": [
+      0.0,
+      0.2
+    ],
+    "mean_delta": {
+      "effective_use": 0.05666666666666666,
+      "adoption_mean": -1.3877787807814457e-17,
+      "trust": -0.0006522164139840386,
+      "spend_total": 0.0,
+      "upland_effective_use": -0.027777777777777783,
+      "exited": 0.0
+    },
+    "sd_delta": {
+      "effective_use": 0.033166247903554,
+      "adoption_mean": 0.004714045207910334,
+      "trust": 0.008488664446821715,
+      "spend_total": 0.0,
+      "upland_effective_use": 0.05007710104811097,
+      "exited": 0.0
+    },
+    "n_outcomes_moved": 3,
+    "inert": false
+  },
+  {
+    "instrument": "P6",
+    "variable": "premium_subsidy_rate",
+    "range": [
+      0.0,
+      0.9
+    ],
+    "mean_delta": {
+      "effective_use": -0.011666666666666659,
+      "adoption_mean": -0.006111111111111109,
+      "trust": -0.0036552464675206203,
+      "spend_total": 11178044.710255625,
+      "upland_effective_use": -0.015625000000000003,
+      "exited": 0.0
+    },
+    "sd_delta": {
+      "effective_use": 0.04010403138505323,
+      "adoption_mean": 0.006735753140545605,
+      "trust": 0.003387611426528911,
+      "spend_total": 2535662.111971647,
+      "upland_effective_use": 0.01581672496379219,
+      "exited": 0.0
+    },
+    "n_outcomes_moved": 5,
+    "inert": false
+  },
+  {
+    "instrument": "P6",
+    "variable": "payout_lag_days",
+    "range": [
+      7,
+      180
+    ],
+    "mean_delta": {
+      "effective_use": 0.02499999999999998,
+      "adoption_mean": -0.017222222222222222,
+      "trust": -0.05076760049261193,
+      "spend_total": 0.0,
+      "upland_effective_use": 0.05208333333333333,
+      "exited": 0.0
+    },
+    "sd_delta": {
+      "effective_use": 0.052783625407043705,
+      "adoption_mean": 0.010107447443700145,
+      "trust": 0.021536274288275137,
+      "spend_total": 0.0,
+      "upland_effective_use": 0.046194912137673856,
+      "exited": 0.0
+    },
+    "n_outcomes_moved": 4,
+    "inert": false
+  },
+  {
+    "instrument": "P6",
+    "variable": "coverage_ratio",
+    "range": [
+      0.2,
+      1.0
+    ],
+    "mean_delta": {
+      "effective_use": -0.026666666666666665,
+      "adoption_mean": -0.04555555555555557,
+      "trust": -0.01923725689551084,
+      "spend_total": 0.0,
+      "upland_effective_use": -0.012152777777777773,
+      "exited": 0.0
+    },
+    "sd_delta": {
+      "effective_use": 0.07916228058025278,
+      "adoption_mean": 0.01383322177554301,
+      "trust": 0.005501814128619099,
+      "spend_total": 0.0,
+      "upland_effective_use": 0.05135485922829528,
+      "exited": 0.0
+    },
+    "n_outcomes_moved": 4,
+    "inert": false
+  },
+  {
+    "instrument": "P6",
+    "variable": "basis_risk",
+    "range": [
+      0.0,
+      0.4
+    ],
+    "mean_delta": {
+      "effective_use": -0.05333333333333333,
+      "adoption_mean": -0.0016666666666666843,
+      "trust": 0.0012268143688645428,
+      "spend_total": 0.0,
+      "upland_effective_use": -0.05555555555555556,
+      "exited": 0.0
+    },
+    "sd_delta": {
+      "effective_use": 0.04898979485566358,
+      "adoption_mean": 0.02002313476771122,
+      "trust": 0.00728132200186785,
+      "spend_total": 0.0,
+      "upland_effective_use": 0.04446614053772811,
+      "exited": 0.0
+    },
+    "n_outcomes_moved": 4,
+    "inert": false
+  },
+  {
+    "instrument": "P7",
+    "variable": "light_equipment_share",
+    "range": [
+      0.0,
+      0.6
+    ],
+    "mean_delta": {
+      "effective_use": 0.005000000000000025,
+      "adoption_mean": 0.01611111111111113,
+      "trust": 0.006326739031411649,
+      "spend_total": 28164.157073818853,
+      "upland_effective_use": -0.0486111111111111,
+      "exited": 0.0
+    },
+    "sd_delta": {
+      "effective_use": 0.04930066485916348,
+      "adoption_mean": 0.018749485589651345,
+      "trust": 0.012366018210912606,
+      "spend_total": 12349.043390005623,
+      "upland_effective_use": 0.026443656617583012,
+      "exited": 0.0
+    },
+    "n_outcomes_moved": 5,
+    "inert": false
+  },
+  {
+    "instrument": "P7",
+    "variable": "remote_service_points",
+    "range": [
+      0,
+      60
+    ],
+    "mean_delta": {
+      "effective_use": 0.030000000000000006,
+      "adoption_mean": 0.019999999999999976,
+      "trust": 0.001616502329579092,
+      "spend_total": 540000.0,
+      "upland_effective_use": 0.10416666666666667,
+      "exited": 0.0
+    },
+    "sd_delta": {
+      "effective_use": 0.06262764742685314,
+      "adoption_mean": 0.0107726219053696,
+      "trust": 0.005593997281589572,
+      "spend_total": 0.0,
+      "upland_effective_use": 0.09407095266766713,
+      "exited": 0.0
+    },
+    "n_outcomes_moved": 5,
+    "inert": false
+  },
+  {
+    "instrument": "P7",
+    "variable": "transport_support",
+    "range": [
+      0.0,
+      1.0
+    ],
+    "mean_delta": {
+      "effective_use": 0.08333333333333331,
+      "adoption_mean": 0.015000000000000013,
+      "trust": 0.011409599972774284,
+      "spend_total": 0.0,
+      "upland_effective_use": 0.09895833333333331,
+      "exited": 0.0
+    },
+    "sd_delta": {
+      "effective_use": 0.0682316316348624,
+      "adoption_mean": 0.020450180354784374,
+      "trust": 0.006726798882428039,
+      "spend_total": 0.0,
+      "upland_effective_use": 0.1038624028551807,
+      "exited": 0.0
+    },
+    "n_outcomes_moved": 4,
+    "inert": false
+  }
+]

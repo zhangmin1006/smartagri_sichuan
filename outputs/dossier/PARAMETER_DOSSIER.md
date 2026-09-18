@@ -1,48 +1,12 @@
 # Parameter evidence dossier
 
-Candidate primary sources for the parameters the audit identified as most influential. Every parameter listed here is currently evidence grade C.
+Candidate primary sources for the parameters the audit identified as most influential. Every parameter listed here is currently evidence grade C. Influence is read from the current one-at-a-time audit (outputs/audit/a3_sensitivity_summary.csv), ranked on delivery outcomes, with the effect on mean waiting time shown separately.
 
 > **These are candidate sources, not extracted values.** Numeric parameter values must be read from the papers. No value in this dossier has been inferred from an abstract.
 
-## 1. Service capacity coverage and queueing  (`C(0), W(rho)`)
+## 1. Provider effort cost  (`gamma`)
 
-**Model influence:** 164.5% maximum effect on any output.
-
-Best resolved by work-order records rather than literature; published queueing studies of agricultural machinery services give functional forms and plausible utilisation ranges.
-
-| Title | Year | Cited | Link |
-|---|---|---|---|
-| Understanding the mechanisms of access and management of agricultural machinery in Benin | 2022.0 | 9 | https://www.sciencedirect.com/science/article/pii/S2468227622000308/pdf |
-| Determinants and economic impact of agricultural machinery custom hiring services on smallholder farm mechanization in Ethiopia | 2026.0 | 0 | https://doi.org/10.21203/rs.3.rs-8999956/v1 |
-| Smart farming for improving agricultural management | 2021.0 | 448 | https://www.sciencedirect.com/science/article/pii/S1110982321000582/pdf |
-| Internet of Things and Wireless Sensor Networks for Smart Agriculture Applications: A Survey | 2023.0 | 280 | https://ieeexplore.ieee.org/ielx7/6287639/6514899/10371307.pdf |
-| Precision Agriculture Design Method Using a Distributed Computing Architecture on Internet of Things Context | 2018.0 | 208 | https://www.mdpi.com/1424-8220/18/6/1731/pdf?version=1527488897 |
-| From Satellite to UAV-Based Remote Sensing: A Review on Precision Agriculture | 2023.0 | 170 | https://ieeexplore.ieee.org/ielx7/6287639/6514899/10310142.pdf |
-| Agricultural machinery automatic navigation technology | 2023.0 | 75 | https://doi.org/10.1016/j.isci.2023.108714 |
-| Fault Analysis System for Agricultural Machinery Based on Big Data | 2019.0 | 32 | https://ieeexplore.ieee.org/ielx7/6287639/8600701/08777160.pdf |
-| Custom Hiring Centre and Region-Specific Demand of Agriculture Machinery in Indore District, India | 2025.0 | 0 | https://doi.org/10.9734/jeai/2025/v47i123919 |
-
-## 2. Choice model scale and attribute weights  (`tau`)
-
-**Model influence:** 122.7% maximum effect on any output.
-
-Requires a discrete choice experiment. Look for published DCEs on agricultural technology or service adoption in China that report the scale parameter or willingness-to-pay space estimates.
-
-| Title | Year | Cited | Link |
-|---|---|---|---|
-| Agricultural technology adoption, commercialization and smallholder rice farmers’ welfare in rural Nigeria | 2016.0 | 242 | https://agrifoodecon.springeropen.com/track/pdf/10.1186/s40100-016-0047-8 |
-| Adoption of climate‐smart agriculture among smallholder farmers: Does farmer entrepreneurship matter? | 2021.0 | 177 | https://www.sciencedirect.com/science/article/pii/S0264837721003896/pdf |
-| Adoption of improved agricultural technology and its impact on household income: a propensity score matching estimation in eastern Ethiopia | 2021.0 | 174 | https://agricultureandfoodsecurity.biomedcentral.com/track/pdf/10.1186/s40066-020-00278-2 |
-| Social network and extension service in farmers’ agricultural technology adoption efficiency | 2020.0 | 102 | https://journals.plos.org/plosone/article/file?id=10.1371/journal.pone.0235927&type=printable |
-| Willingness to pay for agricultural mechanization services by smallholder farmers in Malawi | 2023.0 | 28 | https://onlinelibrary.wiley.com/doi/pdfdirect/10.1002/agr.21841 |
-| Preferences and Willingness of Farmers to Participate and Pay for Crop Insurance: Evidence from a Choice Experiment | 2025.0 | 0 | https://doi.org/10.20944/preprints202509.1751.v1 |
-| Preferences and willingness to pay for irrigation system improvements among smallholder farmers in Ethiopia: A discrete choice experiment approach | 2026.0 | 0 | https://doi.org/10.1016/j.agwat.2026.110522 |
-| Smallholder willingness to pay and preferences in the way irrigation water should be managed: a choice experiment application in KwaZulu-Natal, South  | 2019.0 | 0 | https://doi.org/10.17159/wsa/2019.v45.i3.6735 |
-| Recent Advances of Hyperspectral Imaging Technology and Applications in Agriculture | 2020.0 | 1205 | https://www.mdpi.com/2072-4292/12/16/2659/pdf?version=1597839578 |
-
-## 3. Provider effort cost  (`gamma`)
-
-**Model influence:** 58.5% maximum effect on any output.
+**Model influence:** 63.6% on effective use rate (waiting 2.5%).
 
 Provider-side operating cost per hectare or per hour, and the cost of raising service quality or timeliness.
 
@@ -61,20 +25,9 @@ Provider-side operating cost per hectare or per hour, and the cost of raising se
 | Drone Implementation in Precision Agriculture – A Survey | 2022.0 | 50 | https://doi.org/10.46338/ijetae0422_10 |
 | An Economic Analysis Of Government Custom Hiring Services For Different Farm Machineries In Bhutan | 2020.0 | 6 | https://www.banglajol.info/index.php/SJA/article/download/45297/33654 |
 
-## 5. Provider reservation utility  (`U_min`)
+## 3. Technology efficacy against flood and drought  (`eta_k`)
 
-**Model influence:** 23.6% maximum effect on any output.
-
-Minimum acceptable price and job acceptance behaviour; also informed by the contract farming participation literature.
-
-| Title | Year | Cited | Link |
-|---|---|---|---|
-| Ghana: can contract farming help smallholder farmers build resilience to climate change? | 2024.0 | 0 | https://doi.org/10.64628/aaj.eyrwtphr4 |
-| Factors Influencing Smallholder Rice Farmers' Participation in  Contract Farming in Taraba State, Nigeria | 2026.0 | 0 | https://doi.org/10.56201/ijaes.vol.12.no5.2026.pg138.145 |
-
-## 6. Technology efficacy against flood and drought  (`eta_k`)
-
-**Model influence:** 21.9% / 16.0% maximum effect on any output.
+**Model influence:** 23.2% on mitigation rate (waiting 6.0%).
 
 Yield-loss reduction attributable to irrigation, drone plant protection, mechanised timeliness and early warning.
 
@@ -93,9 +46,89 @@ Yield-loss reduction attributable to irrigation, drone plant protection, mechani
 | Mitigating Drought-Induced Yield Loss Risk for Durum Wheat through Optimized Planting Schedule and Irrigation in Southern Italy | 2026.0 | 0 | https://doi.org/10.5194/egusphere-egu26-12892 |
 | Development of Unmanned Aerial Vehicle for Agrochemical Spraying to Enhance Crop Protection | 2025.0 | 0 | https://doi.org/10.58578/kijeit.v2i2.5281 |
 
-## 7. Service price per mu  (`price`)
+## 4. Verifiability, monitoring and contract form  (`nu`)
 
-**Model influence:** 19.6% maximum effect on any output.
+**Model influence:** 22.8% on effective use rate (waiting 3.2%).
+
+Directly tests the theoretical core: contract form, monitoring technology and moral hazard in agricultural services.
+
+| Title | Year | Cited | Link |
+|---|---|---|---|
+| Impact of Land Trusteeship Interest Linkage Mechanism on Farmers’ Income: Based on Contract Theory Perspective | 2026.0 | 0 | https://doi.org/10.3390/land15081327 |
+| Unmanned Aerial Vehicles (UAVs): A Survey on Civil Applications and Key Research Challenges | 2019.0 | 2343 | https://ieeexplore.ieee.org/ielx7/6287639/8600701/08682048.pdf |
+| COSTLY YIELD VERIFICATION, MORAL HAZARD, AND CROP INSURANCE CONTRACT FORM | 1997.0 | 0 | https://doi.org/10.1111/j.1477-9552.1997.tb01161.x |
+
+## 5. Provider reservation utility  (`U_min`)
+
+**Model influence:** 22.5% on effective use rate (waiting 2.2%).
+
+Minimum acceptable price and job acceptance behaviour; also informed by the contract farming participation literature.
+
+| Title | Year | Cited | Link |
+|---|---|---|---|
+| Ghana: can contract farming help smallholder farmers build resilience to climate change? | 2024.0 | 0 | https://doi.org/10.64628/aaj.eyrwtphr4 |
+| Factors Influencing Smallholder Rice Farmers' Participation in  Contract Farming in Taraba State, Nigeria | 2026.0 | 0 | https://doi.org/10.56201/ijaes.vol.12.no5.2026.pg138.145 |
+
+## 6. Choice model scale and attribute weights  (`tau`)
+
+**Model influence:** 13.4% on adopt any (waiting 4.6%).
+
+Requires a discrete choice experiment. Look for published DCEs on agricultural technology or service adoption in China that report the scale parameter or willingness-to-pay space estimates.
+
+| Title | Year | Cited | Link |
+|---|---|---|---|
+| Agricultural technology adoption, commercialization and smallholder rice farmers’ welfare in rural Nigeria | 2016.0 | 242 | https://agrifoodecon.springeropen.com/track/pdf/10.1186/s40100-016-0047-8 |
+| Adoption of climate‐smart agriculture among smallholder farmers: Does farmer entrepreneurship matter? | 2021.0 | 177 | https://www.sciencedirect.com/science/article/pii/S0264837721003896/pdf |
+| Adoption of improved agricultural technology and its impact on household income: a propensity score matching estimation in eastern Ethiopia | 2021.0 | 174 | https://agricultureandfoodsecurity.biomedcentral.com/track/pdf/10.1186/s40066-020-00278-2 |
+| Social network and extension service in farmers’ agricultural technology adoption efficiency | 2020.0 | 102 | https://journals.plos.org/plosone/article/file?id=10.1371/journal.pone.0235927&type=printable |
+| Willingness to pay for agricultural mechanization services by smallholder farmers in Malawi | 2023.0 | 28 | https://onlinelibrary.wiley.com/doi/pdfdirect/10.1002/agr.21841 |
+| Preferences and Willingness of Farmers to Participate and Pay for Crop Insurance: Evidence from a Choice Experiment | 2025.0 | 0 | https://doi.org/10.20944/preprints202509.1751.v1 |
+| Preferences and willingness to pay for irrigation system improvements among smallholder farmers in Ethiopia: A discrete choice experiment approach | 2026.0 | 0 | https://doi.org/10.1016/j.agwat.2026.110522 |
+| Smallholder willingness to pay and preferences in the way irrigation water should be managed: a choice experiment application in KwaZulu-Natal, South  | 2019.0 | 0 | https://doi.org/10.17159/wsa/2019.v45.i3.6735 |
+| Recent Advances of Hyperspectral Imaging Technology and Applications in Agriculture | 2020.0 | 1205 | https://www.mdpi.com/2072-4292/12/16/2659/pdf?version=1597839578 |
+
+## 7. Service capacity coverage and queueing  (`C(0), W(rho)`)
+
+**Model influence:** 12.9% on mitigation rate (waiting 167.5%).
+
+Best resolved by work-order records rather than literature; published queueing studies of agricultural machinery services give functional forms and plausible utilisation ranges.
+
+| Title | Year | Cited | Link |
+|---|---|---|---|
+| Understanding the mechanisms of access and management of agricultural machinery in Benin | 2022.0 | 9 | https://www.sciencedirect.com/science/article/pii/S2468227622000308/pdf |
+| Determinants and economic impact of agricultural machinery custom hiring services on smallholder farm mechanization in Ethiopia | 2026.0 | 0 | https://doi.org/10.21203/rs.3.rs-8999956/v1 |
+| Smart farming for improving agricultural management | 2021.0 | 448 | https://www.sciencedirect.com/science/article/pii/S1110982321000582/pdf |
+| Internet of Things and Wireless Sensor Networks for Smart Agriculture Applications: A Survey | 2023.0 | 280 | https://ieeexplore.ieee.org/ielx7/6287639/6514899/10371307.pdf |
+| Precision Agriculture Design Method Using a Distributed Computing Architecture on Internet of Things Context | 2018.0 | 208 | https://www.mdpi.com/1424-8220/18/6/1731/pdf?version=1527488897 |
+| From Satellite to UAV-Based Remote Sensing: A Review on Precision Agriculture | 2023.0 | 170 | https://ieeexplore.ieee.org/ielx7/6287639/6514899/10310142.pdf |
+| Agricultural machinery automatic navigation technology | 2023.0 | 75 | https://doi.org/10.1016/j.isci.2023.108714 |
+| Fault Analysis System for Agricultural Machinery Based on Big Data | 2019.0 | 32 | https://ieeexplore.ieee.org/ielx7/6287639/8600701/08777160.pdf |
+| Custom Hiring Centre and Region-Specific Demand of Agriculture Machinery in Indore District, India | 2025.0 | 0 | https://doi.org/10.9734/jeai/2025/v47i123919 |
+
+## 8. Farmer risk aversion  (`c1`)
+
+**Model influence:** 11.2% on effective use rate (waiting 3.4%).
+
+CRRA or partial risk aversion coefficients elicited from Chinese farm households.
+
+| Title | Year | Cited | Link |
+|---|---|---|---|
+| 大农场和小农户：鲁西北地区的粮食生产 | 2014.0 | 0 | https://doi.org/10.1163/22136746-12341254 |
+| Risk Aversion and Gender Gaps in Technology Adoption by Smallholder Farmers: Evidence from Ethiopia | 2022.0 | 0 | https://doi.org/10.1080/00220388.2022.2048653 |
+| The roles of risk aversion and climate-smart agriculture in climate risk management: Evidence from rice production in the Jianghan Plain, China | 2019.0 | 72 | https://www.sciencedirect.com/science/article/pii/S2212096319302104/pdf |
+| Impact of farmers’ time preference on their adoption intention of bio-pesticides: Based on the moderating effect of agricultural technology extension  | 2023.0 | 1 | https://www.resci.cn/CN/PDF/10.18402/resci.2023.06.13 |
+| Subjective preferences, liquidity constraints and price risk management under large-scale farm management | 2023.0 | 0 | https://doi.org/10.1108/caer-12-2022-0287 |
+| 中国农业资本化的动力: 公司、国家、还是农户? | 2013.0 | 0 | https://doi.org/10.1163/22136746-12341236 |
+| 农业技术与农户需求适配实操分析 | 2026.0 | 0 | https://doi.org/10.32629/as.v9i2.3740 |
+| Farmers’ Risk Preferences and Agricultural Weather Index Insurance Uptake in Rural China | 2016.0 | 88 | https://link.springer.com/content/pdf/10.1007/s13753-016-0108-3.pdf |
+| Farm households’ input demand and output supply response to price shocks in Nigeria | 2023.0 | 0 | https://doi.org/10.29136/mediterranean.1189118 |
+| Incentives for Green Technology Adoption and Compliance under Risk Aversion and Technological Uncertainty | 2025.0 | 0 | https://doi.org/10.2139/ssrn.5200584 |
+| The Gendered Dimension of Scarcity: The Impact of Mental Load on Technology Adoption, Risk Aversion, and Rationality in Rural Kenya | 2024.0 | 0 | https://doi.org/10.2139/ssrn.4704538 |
+| The Role of Social Capital and External Factors in Farmer Behavior Change: Implications for Red Onion Agribusiness Development in the Corporate Farmin | 2026.0 | 0 | https://nyjxxb.net/index.php/journal/article/download/2322/2317 |
+
+## 9. Service price per mu  (`price`)
+
+**Model influence:** 10.3% on mitigation rate (waiting 16.8%).
 
 Market prices for outsourced field operations.
 
@@ -114,9 +147,9 @@ Market prices for outsourced field operations.
 | Scale-appropriate mechanization impacts on productivity among smallholders: Evidence from rice systems in the mid-hills of Nepal | 2019.0 | 119 | https://www.sciencedirect.com/science/article/am/pii/S0264837718315606 |
 | Mechanisation of small-scale farms in South Asia: Empirical evidence derived from farm households survey | 2021.0 | 94 | https://www.sciencedirect.com/science/article/pii/S0160791X2100066X/pdf |
 
-## 9. Social learning and peer effects  (`beta_peer`)
+## 10. Social learning and peer effects  (`beta_peer`)
 
-**Model influence:** 15.5% maximum effect on any output.
+**Model influence:** 4.4% on effective use rate (waiting 6.5%).
 
 Peer effect magnitudes in agricultural technology diffusion.
 
@@ -129,36 +162,3 @@ Peer effect magnitudes in agricultural technology diffusion.
 | Field observation and verbal exchange as different peer effects in farmers’ technology adoption decisions | 2024.0 | 0 | https://doi.org/10.1111/agec.12847 |
 | Beyond market access: service localization, village collectives and the differentiated adoption of agricultural technology in China | 2025.0 | 0 | https://doi.org/10.1080/00036846.2025.2585209 |
 | Social Network to Accelerate Agricultural Technology Adoption: Evidence from Hambanthota District, Sri Lanka | 2023.0 | 0 | https://doi.org/10.48165/ijee.2023.59101 |
-
-## 10. Verifiability, monitoring and contract form  (`nu`)
-
-**Model influence:** 12.7% maximum effect on any output.
-
-Directly tests the theoretical core: contract form, monitoring technology and moral hazard in agricultural services.
-
-| Title | Year | Cited | Link |
-|---|---|---|---|
-| Impact of Land Trusteeship Interest Linkage Mechanism on Farmers’ Income: Based on Contract Theory Perspective | 2026.0 | 0 | https://doi.org/10.3390/land15081327 |
-| Unmanned Aerial Vehicles (UAVs): A Survey on Civil Applications and Key Research Challenges | 2019.0 | 2343 | https://ieeexplore.ieee.org/ielx7/6287639/8600701/08682048.pdf |
-| COSTLY YIELD VERIFICATION, MORAL HAZARD, AND CROP INSURANCE CONTRACT FORM | 1997.0 | 0 | https://doi.org/10.1111/j.1477-9552.1997.tb01161.x |
-
-## 11. Farmer risk aversion  (`c1`)
-
-**Model influence:** 12.1% maximum effect on any output.
-
-CRRA or partial risk aversion coefficients elicited from Chinese farm households.
-
-| Title | Year | Cited | Link |
-|---|---|---|---|
-| 大农场和小农户：鲁西北地区的粮食生产 | 2014.0 | 0 | https://doi.org/10.1163/22136746-12341254 |
-| Risk Aversion and Gender Gaps in Technology Adoption by Smallholder Farmers: Evidence from Ethiopia | 2022.0 | 0 | https://doi.org/10.1080/00220388.2022.2048653 |
-| The roles of risk aversion and climate-smart agriculture in climate risk management: Evidence from rice production in the Jianghan Plain, China | 2019.0 | 72 | https://www.sciencedirect.com/science/article/pii/S2212096319302104/pdf |
-| Impact of farmers’ time preference on their adoption intention of bio-pesticides: Based on the moderating effect of agricultural technology extension  | 2023.0 | 1 | https://www.resci.cn/CN/PDF/10.18402/resci.2023.06.13 |
-| Subjective preferences, liquidity constraints and price risk management under large-scale farm management | 2023.0 | 0 | https://doi.org/10.1108/caer-12-2022-0287 |
-| 中国农业资本化的动力: 公司、国家、还是农户? | 2013.0 | 0 | https://doi.org/10.1163/22136746-12341236 |
-| 农业技术与农户需求适配实操分析 | 2026.0 | 0 | https://doi.org/10.32629/as.v9i2.3740 |
-| Farmers’ Risk Preferences and Agricultural Weather Index Insurance Uptake in Rural China | 2016.0 | 88 | https://link.springer.com/content/pdf/10.1007/s13753-016-0108-3.pdf |
-| Farm households’ input demand and output supply response to price shocks in Nigeria | 2023.0 | 0 | https://doi.org/10.29136/mediterranean.1189118 |
-| Incentives for Green Technology Adoption and Compliance under Risk Aversion and Technological Uncertainty | 2025.0 | 0 | https://doi.org/10.2139/ssrn.5200584 |
-| The Gendered Dimension of Scarcity: The Impact of Mental Load on Technology Adoption, Risk Aversion, and Rationality in Rural Kenya | 2024.0 | 0 | https://doi.org/10.2139/ssrn.4704538 |
-| The Role of Social Capital and External Factors in Farmer Behavior Change: Implications for Red Onion Agribusiness Development in the Corporate Farmin | 2026.0 | 0 | https://nyjxxb.net/index.php/journal/article/download/2322/2317 |

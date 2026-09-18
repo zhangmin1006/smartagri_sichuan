@@ -53,6 +53,8 @@ TECH_FIELDS = [
 
 # Fields that exist on only some bundles; included when present.
 TECH_OPTIONAL = [
+    ("service_price_per_mu_annual", "平台年费 (元/亩/年)", 0.0, 30.0, 0.5,
+     "平台访谈约7元/亩/年，作为T1接入费代理；按模拟年内季数分摊，不另加测绘费"),
     ("capex_per_mu", "购置成本 (元/亩)", 0.0, 2000.0, 10.0, "每亩一次性投资"),
     ("capex_own_per_unit", "自购成本 (元/台)", 0.0, 200000.0, 1000.0,
      "自有模式下每台设备的购置价"),
@@ -223,6 +225,10 @@ def build_schema() -> dict:
     for i in policy.get("instruments", []):
         dvs = []
         for name, spec in (i.get("decision_variables") or {}).items():
+            # `legacy_*` entries are kept in policies.yaml for provenance
+            # only; the model ignores them since v0.4.3.
+            if name.startswith("legacy_"):
+                continue
             entry = {"key": name, "label": DV_LABELS.get(name, name),
                      "default": spec.get("default"),
                      "help": DV_HELP.get(name, "")}
@@ -348,9 +354,10 @@ DV_LABELS = {
     "eligibility_min_area_mu": "最小申领面积 (亩)", "disbursement_lag_days": "拨付滞后 (天)",
     "voucher_value_per_mu": "服务券面值 (元/亩)", "max_mu_per_farm": "每户最高亩数",
     "targeting": "瞄准对象", "validity_days": "有效期 (天)",
-    "new_centres_per_year": "年新建服务中心数", "units_per_centre": "每中心装备台数",
+    "coverage_added_per_year": "年新增运力覆盖率 (占耕地面积)",
     "mountain_allocation_share": "山区分配比例",
-    "slots_per_year": "年培训名额", "followup_support": "配套跟踪辅导",
+    "share_of_farmers_per_year": "年培训覆盖率 (占农户比例)",
+    "followup_support": "配套跟踪辅导",
     "skill_gain": "技能提升幅度", "decay_rate_annual": "技能年衰减率",
     "lead_time_gain_days": "预警提前量 (天)", "reserved_capacity_share": "应急预留运力比例",
     "false_alarm_penalty": "误报信任损失",
@@ -366,19 +373,20 @@ DV_HELP = {
     "reserved_capacity_share": "从既有运力中划出应急预留。若不同时扩容，"
                                "这只是把运力从平时挪到灾时，总量并未增加",
     "voucher_value_per_mu": "只提高需求而不提高供给能力。单独发券会拉长排队",
-    "new_centres_per_year": "直接扩充运力存量，是缓解排队的唯一直接手段。"
-                            "⚠ 注意：本参数在当前标定下于约 1 个中心/年即已饱和 —— "
-                            "初始运力按模拟样本耕地面积标定（约 1 个作业单元），"
-                            "而本参数是全省级政策目标（25 中心 × 8 台 = 200 台/年），"
-                            "两者不在同一量纲上。因此 1 与 80 的结果几乎相同，"
-                            "该滑块目前只能当作「是否扩容」的开关使用。"
-                            "若需比较不同扩容力度，须先解决这一量纲问题",
+    "coverage_added_per_year": "直接扩充运力存量。以「每年新增可服务耕地面积比例」"
+                               "计量，与初始运力覆盖率 (0.88) 同一量纲，"
+                               "0.05 即每年新增 5 个百分点。"
+                               "v0.4.3 修正：原「年新建服务中心数」是全省级目标"
+                               "（25 中心 × 8 台 = 200 台/年），而模型初始运力约 1.8 个"
+                               "作业单元，两者量纲不符，导致该情景实际等同于"
+                               "「运力无限且免费」。修正后运力扩张不再是主导政策",
     "basis_risk": "遥感核损与实际损失之间的偏差，会造成理赔遗漏",
     "followup_support": "无跟踪辅导时技能会衰减，一次性培训只产生短暂效果",
-    "slots_per_year": "提高有能力农户存量，降低学习成本。"
-                      "⚠ 注意：本参数在约 1000 名额/年即已饱和（有能力农户占比触及 0.80 上限），"
-                      "1000 与 20000 的结果完全相同。与 P3 同源的量纲问题："
-                      "名额数是全省级目标，而培训存量按模拟样本标定",
+    "share_of_farmers_per_year": "提高有能力农户存量，降低学习成本。"
+                                 "以「每年培训农户占比」计量，与模拟人口同一量纲。"
+                                 "v0.4.3 修正：原「年培训名额」同样是全省级目标"
+                                 "（6000 名额/年 vs 500 户模拟人口），已按人口比例重述，"
+                                 "且财政成本按实际交付人次计收",
     "premium_subsidy_rate": "保险改变的是农户面对的结果分布而非生产函数。"
                             "⚠ 注意：当前代码中保险只作用于现金流（保费、赔付、财政支出），"
                             "policies.yaml 所述的「降低有效 c1、进而改变契约形态与努力水平」"
@@ -402,7 +410,7 @@ EQUITY_ZH = {
 PRESET_ZH = {
     "baseline": "基准情景（无新政策）", "subsidy": "仅设备购置补贴",
     "voucher": "仅按亩服务券", "voucher_plus_capacity": "服务券 + 运力扩容",
-    "training_maintenance": "培训 + 维护保障", "warning_response": "预警 + 应急预留运力",
+    "training_maintenance": "培训 + 技能跟进", "warning_response": "预警 + 应急预留运力",
     "insurance": "精准保险（快速理赔）", "mountain_equity": "山地适配一揽子",
     "integrated": "综合政策包（固定预算）",
 }

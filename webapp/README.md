@@ -60,10 +60,15 @@ arms see the identical weather path, so the difference is the policy and not
 the draw.
 
 With `replicates > 1` the whole paired experiment repeats on consecutive
-seeds. The spread across replicates is the only noise estimate available, and
-any difference smaller than that spread is greyed out in the interface and
-labelled *「与随机波动无法区分」*. A single replicate cannot distinguish a
-policy effect from whether a shock happened to land in the window.
+seeds, and `runner.compare` reports each effect as the mean of the per-seed
+policy-minus-baseline differences with a 95% t interval (`half95`). Pairing
+removes the weather variance both arms share, which is most of it. A difference
+whose interval includes zero is greyed out and labelled
+*「与随机波动无法区分」*. A single replicate gives no interval at all and cannot
+distinguish a policy effect from whether a shock happened to land in the window;
+the Streamlit app therefore defaults to three replicates. Earlier versions used
+the two arms' spreads combined, which ignored the pairing and overstated the
+noise.
 
 ---
 

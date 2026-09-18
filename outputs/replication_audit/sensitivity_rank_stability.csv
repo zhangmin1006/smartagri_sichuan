@@ -1,0 +1,22 @@
+parameter,pooled_delivery_effect_pct,rank_pooled,rank_ci_low,rank_ci_high,seed_rank_median,a3_2seed_effect_pct,a3_2seed_rank
+gamma provider,63.55,1,1.0,1.0,1.0,56.47,1.0
+provider risk mean,41.55,2,2.0,2.0,2.0,35.65,2.0
+eta T3 flood,23.18,3,3.0,5.0,6.0,23.21,5.0
+shirk multiplier,22.81,4,3.0,7.0,6.5,23.45,4.0
+U_min provider,22.47,5,3.0,7.0,4.0,19.51,6.0
+routine benefit T3,20.62,6,4.0,6.0,4.0,30.08,3.0
+verifiability T3,18.42,7,6.0,7.0,7.0,18.76,8.0
+logit scale tau,13.38,8,8.0,11.0,9.5,14.29,10.0
+eta T1 flood,12.91,9,8.0,12.0,10.5,6.86,16.0
+capacity coverage,12.89,10,8.0,11.0,9.5,16.73,9.0
+farmer risk mean,11.15,11,8.0,13.0,12.0,7.13,15.0
+T3 service price,10.3,12,9.0,12.0,10.5,18.89,7.0
+non-power outage share,7.99,13,12.0,14.0,15.5,8.57,13.0
+hazard learning rate,5.2,14,13.0,16.0,14.0,9.57,12.0
+social learning,4.42,15,14.0,18.0,15.0,9.94,11.0
+routine benefit T2,3.75,16,14.0,19.0,15.0,6.06,17.0
+T2 capex per mu,2.75,17,14.0,18.01249999999999,16.0,8.33,14.0
+learning decay,2.67,18,14.975000000000001,18.0,15.5,5.25,18.0
+max mitigation,0.92,19,18.0,20.0,20.0,0.03,19.0
+stress decay,0.52,20,19.0,20.0,20.0,0.0,20.0
+eta T2 drought,0.0,21,21.0,21.0,20.5,0.0,21.0

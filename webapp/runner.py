@@ -245,7 +245,10 @@ def run_scenario(config_dir: Path, instruments: dict, seed: int,
             agg[k] = {"mean": None, "sd": None}
             continue
         agg[k] = {"mean": float(statistics.fmean(vals)),
-                  "sd": float(statistics.pstdev(vals)) if len(vals) > 1 else 0.0}
+                  "sd": float(statistics.pstdev(vals)) if len(vals) > 1 else 0.0,
+                  # per-replicate values, in seed order, so compare() can pair
+                  # each policy replicate with the baseline on the same seed
+                  "values": [None if s.get(k) is None else _clean(s[k]) for s in summaries]}
 
     # Season series are averaged across replicates so the plotted line is the
     # expected path rather than one arbitrary draw.
@@ -268,7 +271,15 @@ def _mean_ignoring_none(vals):
 
 
 def compare(policy: dict, baseline: dict) -> dict:
-    """Policy minus baseline, per outcome, with a crude signal-to-noise flag."""
+    """Policy minus baseline, per outcome, with a paired 95% interval.
+
+    Replicate r of the policy and of the baseline share seed + r, so they see
+    the same weather: the right noise estimate is the spread of the per-seed
+    DIFFERENCES, not of the two arms separately. Pairing removes the shared
+    weather variance, which is most of it (audit rounds 12-14 report every
+    policy effect this way). With one replicate there is no interval and
+    `distinguishable` is None; the interface then says so.
+    """
     out = {}
     for k, pv in policy["summary"].items():
         bv = baseline["summary"].get(k)
@@ -276,15 +287,24 @@ def compare(policy: dict, baseline: dict) -> dict:
             continue
         diff = pv["mean"] - bv["mean"]
         rel = (diff / abs(bv["mean"])) if abs(bv["mean"]) > 1e-12 else None
-        # Replicate spread is the only noise estimate available here. A
-        # difference smaller than the combined spread is not distinguishable
-        # from the draw and is flagged so the interface can say so rather than
-        # invite the user to read a rounding artefact as a policy effect.
-        noise = math.hypot(pv.get("sd") or 0.0, bv.get("sd") or 0.0)
+        pairs = [(p, b) for p, b in zip(pv.get("values") or [], bv.get("values") or [])
+                 if p is not None and b is not None and p == p and b == b]
+        half = None
+        if len(pairs) > 1:
+            d = [p - b for p, b in pairs]
+            diff = float(statistics.fmean(d))
+            half = float(_t975(len(d) - 1) * statistics.stdev(d) / math.sqrt(len(d)))
         out[k] = {"policy": pv["mean"], "baseline": bv["mean"], "diff": diff,
-                  "rel": rel, "noise": noise,
-                  "distinguishable": bool(abs(diff) > noise) if noise > 0 else None}
+                  "rel": rel, "half95": half, "noise": half, "n_pairs": len(pairs),
+                  "distinguishable": (bool(abs(diff) > half) if half and half > 0
+                                      else (True if half == 0 and diff != 0 else None))}
     return out
+
+
+def _t975(df: int) -> float:
+    """Two-sided 95% Student t quantile; scipy is already a model dependency."""
+    from scipy.stats import t
+    return float(t.ppf(0.975, df))
 
 
 def temp_workdir() -> Path:

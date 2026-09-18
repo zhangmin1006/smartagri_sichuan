@@ -213,9 +213,33 @@ instruments:
     name_zh: 区域农机社会化服务中心扩容
     targets: [T3]
     decision_variables:
-      new_centres_per_year: {default: 25, range: [0, 80]}
-      units_per_centre: {default: 8, range: [2, 30]}
+      # ---- v0.4.3: RE-EXPRESSED IN COVERAGE UNITS -----------------------
+      # `new_centres_per_year` was written when the capacity stock was an
+      # absolute unit count (`initial_units: 90`). When the stock was
+      # re-based onto `initial_capacity_coverage` -- a share of modelled
+      # area -- this instrument was never re-scaled, so 30 centres x 8 units
+      # kept adding 120 units a season to a stock of 1.85 at 500 farmers.
+      # Capacity ended the run at 1373 units against a baseline 1.79, a 769x
+      # increase: the scenario was not "expand capacity", it was "make
+      # capacity unlimited", and it was free (see unit_costs below). Every
+      # capacity-policy result before v0.4.3 rests on that.
+      #
+      # One real 8-machine centre supplies 8 x 300 x 12 x 0.85 = 24,480 mu of
+      # seasonal capacity, and the whole 500-farmer population works about
+      # 6,400 mu, so a single centre already covers the modelled world four
+      # times over. Centre counts are provincial-scale policy and cannot be
+      # applied to a county-scale model without a conversion the model does
+      # not have.
+      #
+      # `coverage_added_per_year` is the annual increment to the SAME
+      # coverage ratio that initialises the stock (`initial_capacity_coverage`,
+      # 0.88), so the two are directly comparable and the instrument is
+      # scale-free. 0.05 = five percentage points of area coverage a year.
+      coverage_added_per_year: {default: 0.05, range: [0.0, 0.30]}
       mountain_allocation_share: {default: 0.25, range: [0.0, 0.8]}
+      # Retained for provenance; IGNORED by the model since v0.4.3.
+      legacy_new_centres_per_year: {default: 25, range: [0, 80]}
+      legacy_units_per_centre: {default: 8, range: [2, 30]}
     abm_mechanism: >
       Raises the capacity stock that determines queue length and expected
       wait, which enters the provider effort problem through the agent
@@ -228,8 +252,20 @@ instruments:
     name_zh: 数字技能培训
     targets: [T1, T2, T3]
     decision_variables:
-      slots_per_year: {default: 3000, range: [0, 20000]}
+      # ---- v0.4.3: RE-EXPRESSED AS A SHARE OF THE POPULATION ------------
+      # `slots_per_year` had the same defect as P3's centre count: an
+      # absolute provincial figure applied to a county-scale model. 6000
+      # slots a year against 500 modelled farmers offered every farmer
+      # twelve training places a year, and the SD layer silently capped
+      # delivery at the population while the budget (once instruments were
+      # costed at all) would have paid for the uncapped number.
+      # Expressed as a share of active farmers reached per year, it is
+      # scale-free and directly interpretable. 0.30 = three farmers in ten
+      # trained each year.
+      share_of_farmers_per_year: {default: 0.30, range: [0.0, 1.0]}
       followup_support: {default: false, options: [true, false]}
+      # Retained for provenance; IGNORED by the model since v0.4.3.
+      legacy_slots_per_year: {default: 3000, range: [0, 20000]}
       skill_gain: {default: 0.12, range: [0.02, 0.30]}
       decay_rate_annual: {default: 0.20, range: [0.0, 0.5]}
     abm_mechanism: >
@@ -247,6 +283,21 @@ instruments:
     decision_variables:
       lead_time_gain_days: {default: 0.5, range: [0.0, 2.0]}
       reserved_capacity_share: {default: 0.10, range: [0.0, 0.4]}
+      # Declared since the model was written and never read, which made
+      # P5 buy lead time at no cost in precision -- the same defect that
+      # made four instruments fiscally free before v0.4.3, and in the same
+      # direction: it flatters the instrument. Warning earlier means warning
+      # on weaker evidence, and the interviews are emphatic that PRECISION,
+      # not timeliness, is what limits these systems: I3 P40 (local breeds
+      # have few training samples, so "识别准确率低，误报多"), I3 P67 (dozens
+      # of citrus diseases, experts cannot always tell them apart), I4 P23
+      # (after a rotation switch the recognition model's accuracy visibly
+      # drops and "AI预警参考价值大打折扣").
+      #
+      # Read now as the ADDITIONAL false-alarm rate per day of lead time
+      # bought, added to T1's own false_alarm_rate. At the default 0.05 and
+      # a 1-day gain, T1's false-alarm rate goes 0.20 -> 0.25. Set to 0.0 to
+      # recover the pre-v0.4.9 behaviour of costless lead time.
       false_alarm_penalty: {default: 0.05, range: [0.0, 0.2]}
     abm_mechanism: >
       Combines information with reserved operating capacity, so that a
@@ -296,6 +347,57 @@ instruments:
 # ---------------------------------------------------------------------------
 # Evaluation objectives -- reported jointly, never collapsed to one score
 # ---------------------------------------------------------------------------
+# ===========================================================================
+# UNIT COSTS (v0.4.3)
+# ===========================================================================
+# Until v0.4.3 only P1 (subsidy), P2 (voucher) and P6 (insurance premium)
+# were charged to the budget. P3, P4, P5 and P7 were FREE: the model built
+# service centres, trained farmers, reserved emergency capacity and financed
+# mountain adaptation at zero fiscal cost. Four of the seven instruments
+# therefore appeared on the Pareto frontier by construction, and the headline
+# comparison -- capacity expansion at "one twelfth the cost of the equipment
+# subsidy" -- set a costed subsidy against an uncosted capacity programme.
+#
+# The interviews are unanimous that this is exactly backwards. Operating and
+# expansion money is the binding constraint, not an afterthought: I3 P21
+# (no stable county or municipal digital-agriculture budget), I3 P121 (a
+# special fund is won, then the recurrent money is not there), I3 P67/P201
+# (park awards are one-off), I5 P29 (the platform runs on government bonds
+# with no market revenue).
+#
+# EVERY VALUE BELOW IS A PRIOR, not an interview measurement, except
+# capacity_unit_cny which is taken from the model's own T3
+# capex_own_per_unit so that a machine costs the same whoever buys it.
+# They are first-order magnitudes intended to replace a zero that was
+# certainly wrong; they are not costings.
+unit_costs:
+  # Capital cost of one capacity unit (one machine-equivalent supplying
+  # 300 mu/day). Mirrors technologies.yaml T3.capex_own_per_unit.
+  capacity_unit_cny: 62000.0
+  # Annualised share charged in the season a unit is commissioned. Public
+  # centres are financed over their life rather than expensed at once.
+  capacity_annualisation: 0.20
+  # One training place ACTUALLY DELIVERED: venue, trainer, materials,
+  # participant time. Charged on delivery, not on places offered -- the SD
+  # layer caps delivery at the active population, and charging for the
+  # uncapped offer made P4 look like the most expensive instrument in the
+  # suite purely because its decision variable was mis-scaled.
+  # I1 P14 reports 42,000 training attendances in Dayi but gives no cost.
+  training_slot_cny: 300.0
+  # Follow-up support (P4 followup_support) is the recurrent element the
+  # informants say is never funded; charged as a multiple of the slot cost.
+  training_followup_multiplier: 0.60
+  # Standby retainer for capacity held in reserve under P5, as a share of
+  # the revenue that capacity would have earned at the T3 service price.
+  # Reserved capacity that is never called still has to be paid for.
+  reserved_capacity_retainer_share: 0.35
+  # One remote service point under P7.
+  remote_service_point_cny: 150000.0
+  remote_point_annualisation: 0.20
+  # Light-equipment adaptation subsidy, per mu of hill and mountain area
+  # brought within reach, charged once in the first season.
+  light_equipment_cny_per_mu: 40.0
+
 objectives:
   - key: avoided_loss
     direction: maximise

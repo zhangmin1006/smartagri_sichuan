@@ -145,10 +145,19 @@ def _run_one(scenario: str, seed: int, n_farmers: int, seasons: int,
 
 def paired_differences(raw: pd.DataFrame, baseline: str = "baseline",
                        confidence: float = 0.95) -> pd.DataFrame:
-    """Paired policy-minus-baseline uncertainty by metric."""
+    """Paired policy-minus-baseline uncertainty by metric.
+
+    With a ``parameter_draw`` column the replicates inside a draw share their
+    parameters and are not independent, so differences are averaged within
+    each draw and the interval is computed across draws (``n_pairs`` is then
+    the number of draws). Treating every row as an independent pair made the
+    epistemic intervals too narrow by roughly the square root of the number of
+    inner replicates. ``probability_better`` stays a row-level frequency.
+    """
     keys = [k for k in ("parameter_draw", "rep") if k in raw.columns]
     if "rep" not in keys:
         raise ValueError("raw results require a rep column")
+    clustered = "parameter_draw" in keys
     z = NormalDist().inv_cdf(0.5 + confidence / 2.0)
     rows = []
     for metric, direction in METRIC_DIRECTION.items():
@@ -159,18 +168,21 @@ def paired_differences(raw: pd.DataFrame, baseline: str = "baseline",
         for scenario in wide.columns:
             if scenario == baseline:
                 continue
-            diff = (wide[scenario] - wide[baseline]).dropna()
+            row_diff = (wide[scenario] - wide[baseline]).dropna()
+            diff = (row_diff.groupby(level="parameter_draw").mean()
+                    if clustered else row_diff)
             n = int(diff.size)
             mean = float(diff.mean()) if n else float("nan")
             sd = float(diff.std(ddof=1)) if n > 1 else float("nan")
             se = sd / np.sqrt(n) if n > 1 else float("nan")
             half = z * se if n > 1 else float("nan")
-            better = diff > 0 if direction == "max" else diff < 0
+            better = row_diff > 0 if direction == "max" else row_diff < 0
             rows.append({
                 "scenario": scenario,
                 "baseline": baseline,
                 "metric": metric,
                 "direction": direction,
+                "inference_unit": "parameter_draw" if clustered else "rep",
                 "n_pairs": n,
                 "mean_difference": mean,
                 "sd_difference": sd,

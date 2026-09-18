@@ -1,0 +1,92 @@
+[
+  {
+    "family": "reproducibility",
+    "name": "same seed gives the same trajectory",
+    "ok": true,
+    "detail": "identical"
+  },
+  {
+    "family": "reproducibility",
+    "name": "a different seed gives a different trajectory",
+    "ok": true,
+    "detail": "differs"
+  },
+  {
+    "family": "accounting",
+    "name": "farm areas sum to the model's total area",
+    "ok": true,
+    "detail": "farmers 14960.25 vs total_area_mu 14960.25"
+  },
+  {
+    "family": "accounting",
+    "name": "adoption and effective-use rates lie in [0,1]",
+    "ok": true,
+    "detail": "all in range"
+  },
+  {
+    "family": "accounting",
+    "name": "effective use never exceeds adoption of any bundle",
+    "ok": true,
+    "detail": "effective 0.2267 vs any-bundle adoption 0.5533"
+  },
+  {
+    "family": "accounting",
+    "name": "SD stocks never go negative",
+    "ok": true,
+    "detail": "all non-negative"
+  },
+  {
+    "family": "accounting",
+    "name": "provider units sum to the SD capacity stock after a sync",
+    "ok": true,
+    "detail": "providers 6.248653 vs sd 6.248653"
+  },
+  {
+    "family": "accounting",
+    "name": "provider and SD seasonal capacity agree in mu",
+    "ok": true,
+    "detail": "providers 19120.88 mu vs sd 19120.88 mu"
+  },
+  {
+    "family": "accounting",
+    "name": "no farmer is using a technology they do not hold",
+    "ok": true,
+    "detail": "consistent"
+  },
+  {
+    "family": "scale",
+    "name": "effective use is comparable from 150 to 500 farmers",
+    "ok": true,
+    "detail": "n=150:0.2689  n=300:0.2444  n=500:0.2937   relative spread 18.3%"
+  },
+  {
+    "family": "scale",
+    "name": "adoption is comparable from 150 to 500 farmers",
+    "ok": true,
+    "detail": "n=150:0.2948  n=300:0.2809  n=500:0.3029   relative spread 7.5%"
+  },
+  {
+    "family": "scale",
+    "name": "plains fulfilment is comparable from 150 to 500 farmers",
+    "ok": true,
+    "detail": "n=150:0.8471  n=300:0.9557  n=500:0.9923   relative spread 15.6%"
+  },
+  {
+    "family": "monotonicity",
+    "name": "more service capacity does not lengthen the queue",
+    "ok": true,
+    "detail": "coverage 0.6 -> 12.172 d, coverage 2.4 -> 1.656 d"
+  },
+  {
+    "family": "monotonicity",
+    "name": "the capacity perturbation actually bit",
+    "ok": true,
+    "detail": "coverage 0.6 12.1718 d vs 2.4 1.6557 d"
+  },
+  {
+    "family": "monotonicity",
+    "name": "a higher digital-literacy threshold does not raise effective use",
+    "ok": true,
+    "detail": "baseline 0.3800 -> raised threshold 0.1822"
+  }
+]

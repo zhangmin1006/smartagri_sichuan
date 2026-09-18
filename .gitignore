@@ -31,3 +31,18 @@ dist/
 # Re-creatable data-collection caches
 outputs/_cache/
 outputs/_lit_cache/
+
+# Interview-derived material: verbatim transcript extracts, the quotation
+# ledger, and documents quoting the five stakeholder interviews. Kept local
+# (September 2026); the model, app and numerical outputs do not need them.
+outputs/interview_calibration/source_extracts/
+outputs/interview_calibration/evidence_ledger.csv
+outputs/interview_calibration/source_manifest.json
+docs/04_interview_calibration.md
+docs/05_interview_evidence_and_validation.md
+Sichuan_SmartAgri_How_Interview_Evidence_Is_Used.docx
+Sichuan_SmartAgri_Interview_Calibration_and_Validation_Guide.docx
+scripts/build_interview_use_report.py
+scripts/build_interview_calibration_validation_guide.py
+tests/test_citation_locators.py
+tests/test_report_reads_scorecard_faithfully.py

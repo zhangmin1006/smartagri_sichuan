@@ -116,7 +116,7 @@
     "name_zh": "",
     "claim": "calibrated: spatial_correlation",
     "claim_type": "parameter",
-    "value": 0.446,
+    "value": 0.556,
     "unit": "",
     "evidence_grade": "B",
     "source": "curated:config",
@@ -267,7 +267,7 @@
     ]
   },
   {
-    "record_id": "DIS-D1-DATA-13407",
+    "record_id": "DIS-D1-DATA-284313",
     "category": "disruption",
     "entity_id": "D1",
     "name_en": "Seasonal summer drought",
@@ -287,7 +287,7 @@
     ]
   },
   {
-    "record_id": "DIS-D1-DATA-694229",
+    "record_id": "DIS-D1-DATA-460821",
     "category": "disruption",
     "entity_id": "D1",
     "name_en": "Seasonal summer drought",
@@ -307,7 +307,7 @@
     ]
   },
   {
-    "record_id": "DIS-D1-DATA-403688",
+    "record_id": "DIS-D1-DATA-907006",
     "category": "disruption",
     "entity_id": "D1",
     "name_en": "Seasonal summer drought",
@@ -327,7 +327,7 @@
     ]
   },
   {
-    "record_id": "DIS-D1-DATA-898696",
+    "record_id": "DIS-D1-DATA-371607",
     "category": "disruption",
     "entity_id": "D1",
     "name_en": "Seasonal summer drought",
@@ -463,7 +463,7 @@
     "name_zh": "",
     "claim": "calibrated: spatial_correlation",
     "claim_type": "parameter",
-    "value": 0.19,
+    "value": 0.237,
     "unit": "",
     "evidence_grade": "B",
     "source": "curated:config",
@@ -638,7 +638,7 @@
     ]
   },
   {
-    "record_id": "DIS-D2-DATA-21058",
+    "record_id": "DIS-D2-DATA-310467",
     "category": "disruption",
     "entity_id": "D2",
     "name_en": "Rainstorm, flood and waterlogging",
@@ -658,7 +658,7 @@
     ]
   },
   {
-    "record_id": "DIS-D2-DATA-576203",
+    "record_id": "DIS-D2-DATA-738858",
     "category": "disruption",
     "entity_id": "D2",
     "name_en": "Rainstorm, flood and waterlogging",
@@ -678,7 +678,7 @@
     ]
   },
   {
-    "record_id": "DIS-D2-DATA-677752",
+    "record_id": "DIS-D2-DATA-325514",
     "category": "disruption",
     "entity_id": "D2",
     "name_en": "Rainstorm, flood and waterlogging",
@@ -698,7 +698,7 @@
     ]
   },
   {
-    "record_id": "DIS-D2-DATA-523459",
+    "record_id": "DIS-D2-DATA-723718",
     "category": "disruption",
     "entity_id": "D2",
     "name_en": "Rainstorm, flood and waterlogging",
@@ -835,7 +835,7 @@
     "name_zh": "",
     "claim": "calibrated: spatial_correlation",
     "claim_type": "parameter",
-    "value": 0.542,
+    "value": 0.757,
     "unit": "",
     "evidence_grade": "B",
     "source": "curated:config",
@@ -1010,7 +1010,7 @@
     ]
   },
   {
-    "record_id": "DIS-D3-DATA-770758",
+    "record_id": "DIS-D3-DATA-24563",
     "category": "disruption",
     "entity_id": "D3",
     "name_en": "Compound heat-drought with power and network interruption",
@@ -1030,7 +1030,7 @@
     ]
   },
   {
-    "record_id": "DIS-D3-DATA-34507",
+    "record_id": "DIS-D3-DATA-274697",
     "category": "disruption",
     "entity_id": "D3",
     "name_en": "Compound heat-drought with power and network interruption",
@@ -1050,7 +1050,7 @@
     ]
   },
   {
-    "record_id": "DIS-D3-DATA-211069",
+    "record_id": "DIS-D3-DATA-197814",
     "category": "disruption",
     "entity_id": "D3",
     "name_en": "Compound heat-drought with power and network interruption",
@@ -1070,7 +1070,7 @@
     ]
   },
   {
-    "record_id": "DIS-D3-DATA-354683",
+    "record_id": "DIS-D3-DATA-454084",
     "category": "disruption",
     "entity_id": "D3",
     "name_en": "Compound heat-drought with power and network interruption",
@@ -1350,6 +1350,27 @@
     ]
   },
   {
+    "record_id": "TEC-T1-PAR-service_price_per_mu_annual",
+    "category": "technology",
+    "entity_id": "T1",
+    "name_en": "Digital early warning and agro-situation information",
+    "name_zh": "",
+    "claim": "model prior: service_price_per_mu_annual",
+    "claim_type": "parameter",
+    "value": 7.0,
+    "unit": "",
+    "evidence_grade": "C",
+    "source": "curated:config",
+    "url": "",
+    "year": "",
+    "verify": true,
+    "notes": "prior for calibration, not a measurement",
+    "tags": [
+      "parameter",
+      "prior"
+    ]
+  },
+  {
     "record_id": "TEC-T1-PAR-opex_per_mu",
     "category": "technology",
     "entity_id": "T1",
@@ -1357,7 +1378,28 @@
     "name_zh": "",
     "claim": "model prior: opex_per_mu",
     "claim_type": "parameter",
-    "value": 2.0,
+    "value": 0.0,
+    "unit": "",
+    "evidence_grade": "C",
+    "source": "curated:config",
+    "url": "",
+    "year": "",
+    "verify": true,
+    "notes": "prior for calibration, not a measurement",
+    "tags": [
+      "parameter",
+      "prior"
+    ]
+  },
+  {
+    "record_id": "TEC-T1-PAR-routine_benefit_per_mu",
+    "category": "technology",
+    "entity_id": "T1",
+    "name_en": "Digital early warning and agro-situation information",
+    "name_zh": "",
+    "claim": "model prior: routine_benefit_per_mu",
+    "claim_type": "parameter",
+    "value": 4.0,
     "unit": "",
     "evidence_grade": "C",
     "source": "curated:config",
@@ -1675,6 +1717,27 @@
     ]
   },
   {
+    "record_id": "TEC-T2-PAR-routine_benefit_per_mu",
+    "category": "technology",
+    "entity_id": "T2",
+    "name_en": "Smart irrigation, fertigation and field sensing",
+    "name_zh": "",
+    "claim": "model prior: routine_benefit_per_mu",
+    "claim_type": "parameter",
+    "value": 30.0,
+    "unit": "",
+    "evidence_grade": "C",
+    "source": "curated:config",
+    "url": "",
+    "year": "",
+    "verify": true,
+    "notes": "prior for calibration, not a measurement",
+    "tags": [
+      "parameter",
+      "prior"
+    ]
+  },
+  {
     "record_id": "TEC-T2-PAR-learning_cost",
     "category": "technology",
     "entity_id": "T2",
@@ -1786,6 +1849,48 @@
     "name_en": "Smart irrigation, fertigation and field sensing",
     "name_zh": "",
     "claim": "model prior: requires_water_source",
+    "claim_type": "parameter",
+    "value": true,
+    "unit": "",
+    "evidence_grade": "C",
+    "source": "curated:config",
+    "url": "",
+    "year": "",
+    "verify": true,
+    "notes": "prior for calibration, not a measurement",
+    "tags": [
+      "parameter",
+      "prior"
+    ]
+  },
+  {
+    "record_id": "TEC-T2-PAR-congestion_sensitive",
+    "category": "technology",
+    "entity_id": "T2",
+    "name_en": "Smart irrigation, fertigation and field sensing",
+    "name_zh": "",
+    "claim": "model prior: congestion_sensitive",
+    "claim_type": "parameter",
+    "value": true,
+    "unit": "",
+    "evidence_grade": "C",
+    "source": "curated:config",
+    "url": "",
+    "year": "",
+    "verify": true,
+    "notes": "prior for calibration, not a measurement",
+    "tags": [
+      "parameter",
+      "prior"
+    ]
+  },
+  {
+    "record_id": "TEC-T2-PAR-farm_installed",
+    "category": "technology",
+    "entity_id": "T2",
+    "name_en": "Smart irrigation, fertigation and field sensing",
+    "name_zh": "",
+    "claim": "model prior: farm_installed",
     "claim_type": "parameter",
     "value": true,
     "unit": "",
@@ -2004,6 +2109,27 @@
     "claim": "model prior: opex_per_mu",
     "claim_type": "parameter",
     "value": 0.0,
+    "unit": "",
+    "evidence_grade": "C",
+    "source": "curated:config",
+    "url": "",
+    "year": "",
+    "verify": true,
+    "notes": "prior for calibration, not a measurement",
+    "tags": [
+      "parameter",
+      "prior"
+    ]
+  },
+  {
+    "record_id": "TEC-T3-PAR-routine_benefit_per_mu",
+    "category": "technology",
+    "entity_id": "T3",
+    "name_en": "Drone and BeiDou smart machinery operating services",
+    "name_zh": "",
+    "claim": "model prior: routine_benefit_per_mu",
+    "claim_type": "parameter",
+    "value": 52.0,
     "unit": "",
     "evidence_grade": "C",
     "source": "curated:config",
@@ -3193,7 +3319,7 @@
     ]
   },
   {
-    "record_id": "POL-P1-SE-863156",
+    "record_id": "POL-P1-SE-928746",
     "category": "policy",
     "entity_id": "P1",
     "name_en": "Equipment purchase subsidy",
@@ -3213,7 +3339,7 @@
     ]
   },
   {
-    "record_id": "POL-P1-SE-634446",
+    "record_id": "POL-P1-SE-188346",
     "category": "policy",
     "entity_id": "P1",
     "name_en": "Equipment purchase subsidy",
@@ -3233,7 +3359,7 @@
     ]
   },
   {
-    "record_id": "POL-P1-SE-148207",
+    "record_id": "POL-P1-SE-911246",
     "category": "policy",
     "entity_id": "P1",
     "name_en": "Equipment purchase subsidy",
@@ -3381,7 +3507,7 @@
     ]
   },
   {
-    "record_id": "POL-P2-SE-372275",
+    "record_id": "POL-P2-SE-178039",
     "category": "policy",
     "entity_id": "P2",
     "name_en": "Per-mu service voucher",
@@ -3401,7 +3527,7 @@
     ]
   },
   {
-    "record_id": "POL-P2-SE-361179",
+    "record_id": "POL-P2-SE-854966",
     "category": "policy",
     "entity_id": "P2",
     "name_en": "Per-mu service voucher",
@@ -3442,44 +3568,18 @@
     ]
   },
   {
-    "record_id": "POL-P3-DV-new_centres_per_year",
+    "record_id": "POL-P3-DV-coverage_added_per_year",
     "category": "policy",
     "entity_id": "P3",
     "name_en": "Service capacity expansion (regional machinery service centres)",
     "name_zh": "",
-    "claim": "decision variable: new_centres_per_year",
+    "claim": "decision variable: coverage_added_per_year",
     "claim_type": "parameter",
     "value": {
-      "default": 25,
+      "default": 0.05,
       "range": [
-        0,
-        80
-      ]
-    },
-    "unit": "",
-    "evidence_grade": "C",
-    "source": "curated:config",
-    "url": "",
-    "year": "",
-    "verify": true,
-    "notes": "",
-    "tags": [
-      "decision_variable"
-    ]
-  },
-  {
-    "record_id": "POL-P3-DV-units_per_centre",
-    "category": "policy",
-    "entity_id": "P3",
-    "name_en": "Service capacity expansion (regional machinery service centres)",
-    "name_zh": "",
-    "claim": "decision variable: units_per_centre",
-    "claim_type": "parameter",
-    "value": {
-      "default": 8,
-      "range": [
-        2,
-        30
+        0.0,
+        0.3
       ]
     },
     "unit": "",
@@ -3520,6 +3620,58 @@
     ]
   },
   {
+    "record_id": "POL-P3-DV-legacy_new_centres_per_year",
+    "category": "policy",
+    "entity_id": "P3",
+    "name_en": "Service capacity expansion (regional machinery service centres)",
+    "name_zh": "",
+    "claim": "decision variable: legacy_new_centres_per_year",
+    "claim_type": "parameter",
+    "value": {
+      "default": 25,
+      "range": [
+        0,
+        80
+      ]
+    },
+    "unit": "",
+    "evidence_grade": "C",
+    "source": "curated:config",
+    "url": "",
+    "year": "",
+    "verify": true,
+    "notes": "",
+    "tags": [
+      "decision_variable"
+    ]
+  },
+  {
+    "record_id": "POL-P3-DV-legacy_units_per_centre",
+    "category": "policy",
+    "entity_id": "P3",
+    "name_en": "Service capacity expansion (regional machinery service centres)",
+    "name_zh": "",
+    "claim": "decision variable: legacy_units_per_centre",
+    "claim_type": "parameter",
+    "value": {
+      "default": 8,
+      "range": [
+        2,
+        30
+      ]
+    },
+    "unit": "",
+    "evidence_grade": "C",
+    "source": "curated:config",
+    "url": "",
+    "year": "",
+    "verify": true,
+    "notes": "",
+    "tags": [
+      "decision_variable"
+    ]
+  },
+  {
     "record_id": "POL-P4-INST",
     "category": "policy",
     "entity_id": "P4",
@@ -3543,18 +3695,18 @@
     ]
   },
   {
-    "record_id": "POL-P4-DV-slots_per_year",
+    "record_id": "POL-P4-DV-share_of_farmers_per_year",
     "category": "policy",
     "entity_id": "P4",
     "name_en": "Digital skills training",
     "name_zh": "",
-    "claim": "decision variable: slots_per_year",
+    "claim": "decision variable: share_of_farmers_per_year",
     "claim_type": "parameter",
     "value": {
-      "default": 3000,
+      "default": 0.3,
       "range": [
-        0,
-        20000
+        0.0,
+        1.0
       ]
     },
     "unit": "",
@@ -3581,6 +3733,32 @@
       "options": [
         true,
         false
+      ]
+    },
+    "unit": "",
+    "evidence_grade": "C",
+    "source": "curated:config",
+    "url": "",
+    "year": "",
+    "verify": true,
+    "notes": "",
+    "tags": [
+      "decision_variable"
+    ]
+  },
+  {
+    "record_id": "POL-P4-DV-legacy_slots_per_year",
+    "category": "policy",
+    "entity_id": "P4",
+    "name_en": "Digital skills training",
+    "name_zh": "",
+    "claim": "decision variable: legacy_slots_per_year",
+    "claim_type": "parameter",
+    "value": {
+      "default": 3000,
+      "range": [
+        0,
+        20000
       ]
     },
     "unit": "",
@@ -3872,7 +4050,7 @@
     ]
   },
   {
-    "record_id": "POL-P6-SE-249962",
+    "record_id": "POL-P6-SE-373749",
     "category": "policy",
     "entity_id": "P6",
     "name_en": "Precision insurance with remote sensing loss assessment",
@@ -3892,7 +4070,7 @@
     ]
   },
   {
-    "record_id": "POL-P6-SE-94602",
+    "record_id": "POL-P6-SE-609581",
     "category": "policy",
     "entity_id": "P6",
     "name_en": "Precision insurance with remote sensing loss assessment",
