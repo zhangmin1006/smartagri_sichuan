@@ -75,6 +75,32 @@ def api_schema():
     return jsonify(build_schema())
 
 
+@app.get("/api/reference")
+def api_reference():
+    """Replicated reference result for every preset (audit rounds 12-14):
+    mitigation effect pooled over the paired calibrated-shock seeds, and the
+    exit rate from the 40-seed replication. Empty list if not shipped."""
+    import csv
+    rep = Path(__file__).resolve().parents[1] / "outputs" / "replication_audit"
+    pooled, regimes = rep / "mc_pooled.csv", rep / "rq3_both_regimes_ci.csv"
+    if not pooled.exists():
+        return jsonify({"rows": []})
+    exits = {}
+    if regimes.exists():
+        with regimes.open(encoding="utf-8-sig") as fh:
+            for r in csv.DictReader(fh):
+                if r["regime"] == "calibrated" and r["metric"] == "exit_rate":
+                    exits[r["scenario"]] = float(r["level"])
+    rows = []
+    with pooled.open(encoding="utf-8-sig") as fh:
+        for r in csv.DictReader(fh):
+            rows.append({"scenario": r["scenario"], "rel_pct": float(r["pooled_rel_pct"]),
+                         "half_pct": float(r["pooled_rel_half"]), "n": int(r["pooled_n"]),
+                         "exit_rate": exits.get(r["scenario"])})
+    rows.sort(key=lambda r: -r["rel_pct"])
+    return jsonify({"rows": rows})
+
+
 @app.get("/api/health")
 def api_health():
     return jsonify({"ok": True, "cache": CACHE.stats(),
@@ -137,7 +163,7 @@ def _execute(job_id: str, spec: dict) -> None:
         overrides = spec.get("overrides") or {}
         instruments = spec.get("instruments") or {}
         seed = int(spec.get("seed", 20260825))
-        reps = max(1, min(int(spec.get("replicates", 1)), 10))
+        reps = max(1, min(int(spec.get("replicates", 3)), 10))
         want_baseline = bool(spec.get("compare_baseline", True))
         forced = {int(k): list(v) for k, v in
                   (spec.get("forced_shocks") or {}).items() if v}

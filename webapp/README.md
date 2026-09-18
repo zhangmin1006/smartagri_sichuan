@@ -66,7 +66,10 @@ removes the weather variance both arms share, which is most of it. A difference
 whose interval includes zero is greyed out and labelled
 *「与随机波动无法区分」*. A single replicate gives no interval at all and cannot
 distinguish a policy effect from whether a shock happened to land in the window;
-the Streamlit app therefore defaults to three replicates. Earlier versions used
+both front ends therefore default to three replicates. `GET /api/reference`
+serves the replicated result for every preset (pooled paired calibrated-shock
+seeds, from `outputs/replication_audit/mc_pooled.csv`), shown beside the
+interactive runs. Earlier versions used
 the two arms' spreads combined, which ignored the pairing and overstated the
 noise.
 

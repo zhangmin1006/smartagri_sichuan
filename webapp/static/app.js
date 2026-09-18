@@ -10,7 +10,7 @@
     enabled: {},           // {P1: true}
     forced: [],            // [{season: 5, shock: 'D3'}]
     seed: 20260825,
-    replicates: 1,
+    replicates: 3,         // no interval with 1; see runner.compare
     compare_baseline: true
   };
   var CURRENT_JOB = null;
@@ -336,10 +336,10 @@
       STATE.seed, function (v) { STATE.seed = v === null ? S.default_seed : v; }));
 
     host.appendChild(field(
-      { label: '重复次数', type: 'number', min: 1, max: 10, step: 1, default: 1,
-        help: '用连续种子重复整个配对实验并取平均。单次运行的结果很大程度上取决于'
-            + '灾害是否恰好落在模拟期内；重复 3 次以上才能判断差异是否真实' },
-      STATE.replicates, function (v) { STATE.replicates = v === null ? 1 : v; }));
+      { label: '重复次数', type: 'number', min: 1, max: 10, step: 1, default: 3,
+        help: '用连续种子重复整个配对实验。每次重复中政策与基准共用同一种子，效果按逐次'
+            + '配对差值给出 95% 区间；1 次重复无法给出区间' },
+      STATE.replicates, function (v) { STATE.replicates = v === null ? 3 : v; }));
 
     host.appendChild(field(
       { label: '同时运行基准情景以作比较', type: 'bool', default: true,
@@ -486,7 +486,10 @@
         relTxt + '</span></div>' +
         '<div class="kvals">政策 ' + fmtBy(o.key, c.policy) +
         ' ← 基准 ' + fmtBy(o.key, c.baseline) + '</div>' +
-        (flat ? '<div class="knoise">与随机波动无法区分，建议提高重复次数</div>' : '');
+        (c.half95 === null || c.half95 === undefined
+          ? '<div class="knoise">仅 1 次重复，无法估计区间</div>'
+          : '<div class="knoise">' + (flat ? '与随机波动无法区分 · ' : '') +
+            '配对 95% 区间 ±' + fmtBy(o.key, c.half95) + '</div>');
       d.title = o.help || '';
       host.appendChild(d);
     });
@@ -562,7 +565,7 @@
     var keys = Object.keys(res.policy.summary);
 
     var head = '<thead><tr><th>指标</th><th>政策情景</th>' +
-      (cmp ? '<th>基准情景</th><th>差异</th><th>相对变化</th>' : '') +
+      (cmp ? '<th>基准情景</th><th>差异</th><th>配对 95% 区间</th><th>相对变化</th>' : '') +
       '<th>重复间标准差</th></tr></thead>';
     var rows = keys.map(function (k) {
       var p = res.policy.summary[k];
@@ -579,11 +582,13 @@
           cells += '<td>' + fmtBy(k, c.baseline) + '</td>' +
             '<td class="' + cls + '">' + (c.diff > 0 ? '+' : '') +
             fmtBy(k, c.diff) + '</td>' +
+            '<td class="dim">' + (c.half95 === null || c.half95 === undefined ? '—'
+              : '±' + fmtBy(k, c.half95)) + '</td>' +
             '<td class="' + cls + '">' +
             ((c.rel === null || c.rel === undefined || !isFinite(c.rel)) ? '—' :
               (c.rel > 0 ? '+' : '') + (c.rel * 100).toFixed(1) + '%') + '</td>';
         } else {
-          cells += '<td>—</td><td>—</td><td>—</td>';
+          cells += '<td>—</td><td>—</td><td>—</td><td>—</td>';
         }
       }
       cells += '<td class="dim">' + (p.sd === null ? '—' : fmtBy(k, p.sd)) + '</td>';
@@ -615,7 +620,7 @@
     STATE.enabled = {};
     STATE.forced = [];
     STATE.seed = S.default_seed;
-    STATE.replicates = 1;
+    STATE.replicates = 3;
     STATE.compare_baseline = true;
     $('presetSelect').value = '';
     renderAll();
@@ -624,6 +629,39 @@
   function renderAll() {
     renderInstruments(); renderShocks(); renderTech();
     renderFarmer(); renderRun();
+  }
+
+  /* ================= 参考结果 ================= */
+
+  // Replicated results shipped with the model, independent of the interactive
+  // run: pooled paired calibrated-shock seeds (audit rounds 12-14).
+  function loadReference() {
+    fetch('/api/reference').then(function (r) { return r.json(); })
+      .then(function (ref) {
+        if (!ref.rows || !ref.rows.length) return;
+        var labels = {};
+        S.presets.forEach(function (p) { labels[p.key] = p.label; });
+        var rows = ref.rows.map(function (r) {
+          var lo = r.rel_pct - r.half_pct, hi = r.rel_pct + r.half_pct;
+          var verdict = (lo <= 0 && hi >= 0) ? '与基准无法区分' : (lo > 0 ? '提升' : '下降');
+          var sgn = function (x) { return (x > 0 ? '+' : '') + x.toFixed(1) + '%'; };
+          return '<tr><td>' + esc(labels[r.scenario] || r.scenario) + '</td><td>' +
+            sgn(r.rel_pct) + '</td><td class="dim">' + sgn(lo) + ' 至 ' + sgn(hi) +
+            '</td><td>' + verdict + '</td><td class="dim">' +
+            (r.exit_rate === null ? '—' : r.exit_rate.toFixed(3)) + '</td></tr>';
+        }).join('');
+        var box = $('referenceBox');
+        box.innerHTML =
+          '<h2>参考结果：默认参数下各政策预设的效果</h2>' +
+          '<p>' + ref.rows[0].n + ' 个配对种子、校准冲击过程下的重复运行结果，与本页交互式运行相互独立。' +
+          '数值为减灾率相对基准的变化（占基准的百分比）及 95% 区间；区间跨零表示与不采取政策无法区分。</p>' +
+          '<div class="tablewrap"><table><thead><tr><th>政策预设</th><th>减灾率变化</th>' +
+          '<th>95% 区间</th><th>判断</th><th>农户退出率</th></tr></thead><tbody>' + rows +
+          '</tbody></table></div>' +
+          '<p class="dim">在较重的强加冲击组合下排序会变化（山区适应方案与整合方案无法区分），' +
+          '因此可引用政策分组，不宜引用排名先后与具体幅度。</p>';
+        box.classList.remove('hidden');
+      }).catch(function () { /* reference is optional */ });
   }
 
   /* ================= 启动 ================= */
@@ -644,6 +682,7 @@
         sel.addEventListener('change', function (e) { applyPreset(e.target.value); });
 
         renderAll();
+        loadReference();
       }).catch(function (e) {
         $('placeholder').innerHTML =
           '<h2 style="color:#b23c2e">无法载入参数结构</h2><p>' + esc(e.message) + '</p>';
