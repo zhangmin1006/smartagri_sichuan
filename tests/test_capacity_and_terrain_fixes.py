@@ -104,7 +104,11 @@ def test_no_provider_is_left_idle_while_another_is_capped():
     caps = np.array([pr.season_capacity_mu for pr in m.providers])
     rho = loads / np.maximum(caps, 1e-9)
     served_share = loads.sum() / max(caps.sum(), 1e-9)
-    assert served_share > 0.2, "the market should not be empty"
+    # A floor against an EMPTY market, not a calibration target. It was 0.2
+    # and sat at 0.199 once ownership stopped being charged its capital cost
+    # twice a year: cheaper ownership moves some farmers off purchased
+    # service, which is the intended effect of that fix.
+    assert served_share > 0.15, "the market should not be empty"
     # The spread must never be extreme enough to cap the wait function.
     assert rho.max() < 2.0
     # And nobody may sit idle WHILE someone else is saturated.

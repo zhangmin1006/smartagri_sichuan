@@ -257,10 +257,12 @@ def build_schema() -> dict:
         })
 
     presets = [{"key": s["key"], "label": PRESET_ZH.get(s["key"], s["label"]),
+                "label_en": s["label"],
                 "instruments": s.get("instruments") or {}}
                for s in params.get("scenarios", [])]
 
     return {"population": population, "technologies": techs, "shocks": shocks,
+            "cooperative": dict(pop.get("cooperative", {})),
             "instruments": instruments, "presets": presets,
             "objectives": OBJECTIVES, "metrics": METRIC_LABELS,
             "model_version": params["meta"]["version"],

@@ -40,7 +40,8 @@ CONFIG_DIR = ROOT / "config"
 
 # Season-level series sent to the browser for plotting.
 SERIES_KEYS = [
-    "adopt_T1", "adopt_T2", "adopt_T3", "effective_use_rate", "mitigation_rate",
+    "adopt_T1", "adopt_T2", "adopt_T3", "service_T3", "effort_T3",
+    "effective_use_rate", "mitigation_rate",
     "mean_loss_fraction", "mean_wait_days", "backlog_mu", "mean_income",
     "income_p10", "gini_income", "exit_rate", "fiscal_cumulative",
     "fiscal_spend", "equity_gap", "mountain_gap", "capacity_units",
@@ -52,7 +53,7 @@ SUMMARY_KEYS = [
     "mitigation_rate", "effective_use_rate", "mean_wait_days",
     "fiscal_cumulative", "equity_gap", "mountain_gap", "exit_rate",
     "mean_income", "mean_loss_fraction", "backlog_mu", "adopt_T1",
-    "adopt_T2", "adopt_T3", "income_p10", "gini_income", "capacity_units",
+    "adopt_T2", "adopt_T3", "service_T3", "effort_T3", "income_p10", "gini_income", "capacity_units",
 ]
 
 # Summaries that are a STATE at the end of the run rather than an average over
@@ -94,6 +95,14 @@ def build_config_dir(overrides: dict, workdir: Path) -> Path:
     if "seasons" in pop_over:
         params["meta"]["seasons"] = int(pop_over["seasons"])
 
+    cooperative_over = overrides.get("cooperative") or {}
+    for key, value in cooperative_over.items():
+        if key in ("access_discount", "literacy_bonus"):
+            value = float(value)
+            if not 0 <= value <= 1:
+                raise ValueError(f"cooperative.{key} must be between 0 and 1")
+            params["population"].setdefault("cooperative", {})[key] = value
+
     counties = {c["id"]: c for c in params["population"]["counties"]}
     for cid, fields in (overrides.get("counties") or {}).items():
         if cid not in counties:
@@ -105,7 +114,7 @@ def build_config_dir(overrides: dict, workdir: Path) -> Path:
     # The county table and the headline population count are two statements of
     # the same quantity. If the user edits county sizes, the headline must
     # follow them or the model silently rescales the population it was given.
-    if overrides.get("counties"):
+    if any("n_farmers" in fields for fields in (overrides.get("counties") or {}).values()):
         params["population"]["n_farmers"] = sum(
             int(c["n_farmers"]) for c in params["population"]["counties"])
 
@@ -225,10 +234,18 @@ def run_scenario(config_dir: Path, instruments: dict, seed: int,
     """Run one scenario `replicates` times and aggregate across replicates."""
     from smartagri.model import SmartAgriModel
 
+    # The model generates the configured county counts unless it receives an
+    # explicit population override. The headline YAML field alone does not scale them.
+    with (config_dir / "model_params.yaml").open(encoding="utf-8") as fh:
+        population = yaml.safe_load(fh)["population"]
+    n_farmers = int(population["n_farmers"])
+    if n_farmers <= 0:
+        raise ValueError("The simulated population must be positive")
     summaries, series_all = [], []
     for r in range(replicates):
         m = SmartAgriModel(scenario="custom", seed=seed + r,
                            config_dir=config_dir,
+                           n_farmers=n_farmers,
                            instruments=copy.deepcopy(instruments) or {})
         m.run(forced=forced or None)
         df = m.to_dataframe()

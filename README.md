@@ -373,25 +373,41 @@ python -m smartagri.monte_carlo --min-reps 30 --max-reps 100 \
   --batch-size 10 --parameter-draws 30 --inner-reps 5
 ```
 
-## Streamlit app
+## Sichuan Smart Agriculture Decision Platform
 
-The deployable Chinese-language policy simulator uses the same model, YAML
-configuration, paired baseline design, and precomputed contract cache:
+The online entry point is a bilingual Streamlit app. Use the sidebar to switch
+between simplified Chinese and English, choose a decision perspective, or enter
+the teaching lab.
 
 ```bash
 streamlit run streamlit_app.py
 ```
 
 The Streamlit Community Cloud entry point is `streamlit_app.py` at the
-repository root. No secrets are required.
+repository root. The Flask interface at `webapp/app.py` is a separate legacy
+entry point. Both share the simulation runner and YAML configuration.
 
-Since model v0.5.2 (audit rounds 12-14) the app runs **three paired replicates
-by default** and reports each policy effect with a **paired 95% interval**
-computed from the per-seed policy-minus-baseline differences; one replicate gives
-no interval and says so. A reference panel shows the replicated result for every
-preset (365 paired seeds, calibrated shocks), read from
-`outputs/replication_audit/mc_pooled.csv`, so the interactive runs can be read
-against it.
+| 工作台 / Workspace | 可比较的决策 / Comparison |
+|---|---|
+| 政府 / Government | 两个政策包的减损、公共支出和分配结果 / Mitigation, public spending and distribution under two policy packages |
+| 农户 / Farmers | T3 农机购置成本和外包报价 / T3 purchase costs and outsourcing quotes |
+| 服务商 / Providers | T3 服务报价与单机作业能力 / T3 prices and machine productivity |
+| 合作社 / Cooperatives | 成员服务获取成本折减与数字辅导 / Member access-cost discounts and digital coaching |
+| 完整仿真 / Full simulation | 自定义政策工具、技术、契约、灾害与样本 / Custom policy, technology, contract, hazard and sample inputs |
+| 教学实验 / Teaching lab | 服务券与运力、复合灾害与技术可用性 / Vouchers and capacity, compound hazards and technology availability |
+
+Role workspaces are different views of the same simulation. Values describe a
+representative farm population. The government and classroom workspaces label
+their comparators explicitly. The classroom cases use 100 farms, four seasons
+and three paired replications, with a designated shock in season 2.
+
+Interactive runs default to three replications and use common seeds for both
+arms. The app reports paired 95% intervals when estimable and identifies
+intervals that include zero. The government view also shows archived reference
+results from the October refresh in `outputs/supplement_refresh_20261007/pooled_policy.csv`,
+with a dated September fallback when the October file is absent. Each completed run exports
+seasonal outcomes and its scenario settings. These conditional simulation
+results describe the model under the selected assumptions.
 
 ---
 

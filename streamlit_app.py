@@ -1,9 +1,8 @@
-# -*- coding: utf-8 -*-
-"""Streamlit entry point for the Sichuan smart-agriculture policy model."""
+"""Streamlit Community Cloud entry point for the Sichuan decision platform."""
 
 from __future__ import annotations
 
-import io
+import json
 import shutil
 import sys
 from pathlib import Path
@@ -11,570 +10,479 @@ from pathlib import Path
 import pandas as pd
 import streamlit as st
 
-
 ROOT = Path(__file__).resolve().parent
-sys.path.insert(0, str(ROOT / "src"))
-sys.path.insert(0, str(ROOT / "webapp"))
+sys.path[:0] = [str(ROOT / "src"), str(ROOT / "webapp")]
 
-import contract_cache  # noqa: E402
-import runner  # noqa: E402
-from schema import build_schema  # noqa: E402
-
-
-st.set_page_config(
-    page_title="四川智慧农业政策仿真平台",
-    page_icon="🌾",
-    layout="wide",
-    initial_sidebar_state="expanded",
-)
-
-st.markdown(
-    """
-    <style>
-      .stApp { background: #f7faf7; }
-      .hero {
-        padding: 1.25rem 1.5rem; border-radius: 18px; margin-bottom: 1rem;
-        color: white; background: linear-gradient(120deg, #174d36, #2b7a52);
-        box-shadow: 0 10px 28px rgba(23,77,54,.16);
-      }
-      .hero h1 { margin: 0; font-size: 2rem; }
-      .hero p { margin: .45rem 0 0; color: #e8f4ec; }
-      .note {
-        padding: .85rem 1rem; border-left: 4px solid #d7a72d;
-        background: #fff8e6; border-radius: 8px; color: #51430f;
-      }
-      div[data-testid="stMetric"] {
-        background: white; border: 1px solid #dbe8de; border-radius: 12px;
-        padding: .8rem 1rem;
-      }
-    </style>
-    """,
-    unsafe_allow_html=True,
-)
+import contract_cache
+import runner
+from platform_labels import COUNTY_EN, FIELD_EN, FIELD_HELP, METRIC_EN, OPTION_EN
+from platform_roles import LESSONS, ROLES, decision_spec, lesson_spec
+from schema import build_schema
 
 
 @st.cache_data
-def load_schema() -> dict:
+def load_schema():
     return build_schema()
 
 
 @st.cache_resource
-def install_contract_cache():
+def load_cache():
     return contract_cache.install()
 
 
 SCHEMA = load_schema()
-CACHE = install_contract_cache()
+PRESETS = {item["key"]: item for item in SCHEMA["presets"]}
+PACKAGES = {key: item["instruments"] for key, item in PRESETS.items()}
+SHOCKS = {item["id"]: item for item in SCHEMA["shocks"]}
+T3 = next(item for item in SCHEMA["technologies"] if item["id"] == "T3")
+LATEST_REFERENCE = ROOT / "outputs" / "supplement_refresh_20261007" / "pooled_policy.csv"
+LEGACY_REFERENCE = ROOT / "outputs" / "replication_audit" / "mc_pooled.csv"
+DEFAULT_SEED = int(SCHEMA["default_seed"])
+LANGUAGE = st.session_state.get("language", "zh")
 
-# Three paired replicates by default: with one there is no interval at all, and
-# the model's audits found single runs and five-replicate tables mistaking noise
-# for policy effects (docs/05 sections 6K-6N).
-DEFAULT_REPLICATES = 3
-REPLICATION = ROOT / "outputs" / "replication_audit"
+st.set_page_config(
+    page_title="四川智慧农业决策平台 · Sichuan Smart Agriculture",
+    page_icon="🌾", layout="wide",
+)
 
 
-@st.cache_data
-def load_reference() -> dict:
-    """Replicated reference results shipped with the model (audit rounds 12-14)."""
+def tr(zh, en):
+    return zh if LANGUAGE == "zh" else en
+
+
+def localized(pair):
+    return tr(*pair)
+
+
+def title(item):
+    return f"{item['id']} · {tr(item['name_zh'], item['name_en'])}"
+
+
+def preset_label(key):
+    item = PRESETS[key]
+    return tr(item["label"], item["label_en"])
+
+
+def metric_label(key):
+    return tr(SCHEMA["metrics"].get(key, key), METRIC_EN.get(key, key))
+
+
+def field_label(field):
+    key = field["key"].split(".")[-1]
+    return tr(field["label"], FIELD_EN.get(key, key))
+
+
+def preserve_widgets():
+    # Streamlit drops widget keys on a rerun where their workspace is hidden.
+    # Keep drafts when users move between their role and the teaching workspace.
+    for key in list(st.session_state):
+        if key.startswith(("control:", "lesson:")):
+            st.session_state[key] = st.session_state[key]
+
+
+def number_or_choice(field, key):
+    default = field["default"]
+    field_key = field["key"].split(".")[-1]
+    help_text = FIELD_HELP.get(field_key, (field.get("help", ""), ""))
+    kwargs = {"key": key, "help": localized(help_text) or None}
+    if key not in st.session_state:
+        st.session_state[key] = default
+    if field["type"] == "bool":
+        return st.checkbox(field_label(field), **kwargs)
+    if field["type"] == "select":
+        options = {item["value"]: item["label"] for item in field["options"]}
+        return st.selectbox(field_label(field), list(options), **kwargs,
+                            format_func=lambda value: tr(options[value], OPTION_EN.get(value, str(value))))
+    bounds = (default, field["min"], field["max"], field["step"])
+    cast = int if all(type(v) is int for v in bounds) else float
+    return st.number_input(field_label(field), min_value=cast(field["min"]),
+                           max_value=cast(field["max"]), step=cast(field["step"]), **kwargs)
+
+
+def edit_fields(fields, prefix):
+    """Return changed model inputs only, preserving calibrated defaults."""
     out = {}
-    pooled = REPLICATION / "mc_pooled.csv"
-    if pooled.exists():
-        out["pooled"] = pd.read_csv(pooled)
-    regimes = REPLICATION / "rq3_both_regimes_ci.csv"
-    if regimes.exists():
-        out["regimes"] = pd.read_csv(regimes)
+    columns = st.columns(2)
+    for index, field in enumerate(fields):
+        with columns[index % 2]:
+            value = number_or_choice(field, f"control:{prefix}:{field['key']}")
+        if value != field["default"]:
+            out[field["key"].split(".")[-1]] = value
     return out
 
 
-def render_reference() -> None:
-    ref = load_reference()
-    pooled = ref.get("pooled")
-    if pooled is None or pooled.empty:
-        return
-    labels = {p["key"]: p["label"] for p in SCHEMA["presets"]}
-    n = int(pooled["pooled_n"].iloc[0])
-    with st.expander(f"参考结果：默认参数下各政策预设的效果（{n} 个配对种子，校准冲击）"):
-        st.caption(
-            "由模型自带的重复运行得到，与本页交互式运行相互独立。数值为相对基准的减灾率变化"
-            "（占基准减灾率的百分比）及 95% 区间；区间跨零表示与不采取政策无法区分。")
-        rows = []
-        regimes = ref.get("regimes")
-        for r in pooled.sort_values("pooled", ascending=False).itertuples():
-            lo, hi = r.pooled_rel_pct - r.pooled_rel_half, r.pooled_rel_pct + r.pooled_rel_half
-            row = {"政策预设": labels.get(r.scenario, r.scenario),
-                   "减灾率变化": f"{r.pooled_rel_pct:+.1f}%",
-                   "95% 区间": f"{lo:+.1f}% 至 {hi:+.1f}%",
-                   "判断": "与基准无法区分" if lo <= 0 <= hi else ("提升" if lo > 0 else "下降")}
-            if regimes is not None:
-                ex = regimes[(regimes.regime == "calibrated") & (regimes.scenario == r.scenario)
-                             & (regimes.metric == "exit_rate")]
-                if not ex.empty:
-                    row["农户退出率"] = f"{ex.level.iloc[0]:.3f}"
-            rows.append(row)
-        st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch")
-        st.caption(
-            "政策排序在较重的强加冲击组合下会变化（山区适应方案与整合方案无法区分），"
-            "因此可以引用政策分组，不宜引用排名先后与具体幅度。详见 docs/05 第 6K–6N 节。")
-
-
-def _field_key(prefix: str, field: dict) -> str:
-    return f"{prefix}_{field['key'].replace('.', '_')}"
-
-
-def _set_default(key: str, value) -> None:
-    if key not in st.session_state:
-        st.session_state[key] = value
-
-
-def initialise_state() -> None:
-    for field in SCHEMA["population"]["fields"]:
-        _set_default(_field_key("population", field), field["default"])
-    for field in SCHEMA["population"]["risk"]:
-        _set_default(_field_key("risk", field), field["default"])
-    for field in SCHEMA["population"]["behaviour"]:
-        _set_default(_field_key("behaviour", field), field["default"])
-    for county in SCHEMA["population"]["counties"]:
-        for field in county["fields"]:
-            _set_default(_field_key("county", field), field["default"])
-    for tech in SCHEMA["technologies"]:
-        for field in tech["fields"]:
-            _set_default(_field_key("technology", field), field["default"])
-    for shock in SCHEMA["shocks"]:
-        for field in shock["fields"]:
-            _set_default(_field_key("shock", field), field["default"])
-    for inst in SCHEMA["instruments"]:
-        _set_default(f"enabled_{inst['id']}", False)
-        for field in inst["variables"]:
-            _set_default(_field_key(f"policy_{inst['id']}", field), field["default"])
-
-    _set_default("preset", "")
-    _set_default("forced_pairs", [])
-    _set_default("seed", int(SCHEMA["default_seed"]))
-    _set_default("replicates", DEFAULT_REPLICATES)
-    _set_default("compare_baseline", True)
-
-
-def reset_controls() -> None:
-    for field in SCHEMA["population"]["fields"]:
-        st.session_state[_field_key("population", field)] = field["default"]
-    for group in ("risk", "behaviour"):
-        for field in SCHEMA["population"][group]:
-            st.session_state[_field_key(group, field)] = field["default"]
-    for county in SCHEMA["population"]["counties"]:
-        for field in county["fields"]:
-            st.session_state[_field_key("county", field)] = field["default"]
-    for group_name, items in (("technology", SCHEMA["technologies"]),
-                              ("shock", SCHEMA["shocks"])):
-        for item in items:
-            for field in item["fields"]:
-                st.session_state[_field_key(group_name, field)] = field["default"]
-    for inst in SCHEMA["instruments"]:
-        st.session_state[f"enabled_{inst['id']}"] = False
-        for field in inst["variables"]:
-            st.session_state[_field_key(f"policy_{inst['id']}", field)] = field["default"]
-    st.session_state["preset"] = ""
-    st.session_state["forced_pairs"] = []
-    st.session_state["seed"] = int(SCHEMA["default_seed"])
-    st.session_state["replicates"] = DEFAULT_REPLICATES
-    st.session_state["compare_baseline"] = True
-    st.session_state.pop("last_result", None)
-
-
-def apply_preset(key: str) -> None:
-    selected = next((p for p in SCHEMA["presets"] if p["key"] == key), None)
-    values = selected["instruments"] if selected else {}
-    for inst in SCHEMA["instruments"]:
-        inst_values = values.get(inst["id"], {})
-        st.session_state[f"enabled_{inst['id']}"] = inst["id"] in values
-        for field in inst["variables"]:
-            state_key = _field_key(f"policy_{inst['id']}", field)
-            st.session_state[state_key] = inst_values.get(field["key"], field["default"])
-
-
-def render_field(field: dict, key: str, disabled: bool = False):
-    help_text = field.get("help") or None
-    if field["type"] == "bool":
-        return st.checkbox(field["label"], key=key, help=help_text, disabled=disabled)
-    if field["type"] == "select":
-        options = [item["value"] for item in field["options"]]
-        labels = {item["value"]: item["label"] for item in field["options"]}
-        return st.selectbox(
-            field["label"], options, key=key, format_func=lambda x: labels.get(x, str(x)),
-            help=help_text, disabled=disabled,
-        )
-
-    values = (field["default"], field["min"], field["max"], field["step"])
-    integer = all(isinstance(v, int) and not isinstance(v, bool) for v in values)
-    cast = int if integer else float
-    return st.number_input(
-        field["label"], min_value=cast(field["min"]), max_value=cast(field["max"]),
-        step=cast(field["step"]), key=key, help=help_text, disabled=disabled,
+def run_setup(role):
+    prefix = f"control:{role}:setup:"
+    fields = SCHEMA["population"]["fields"]
+    sizes = edit_fields(fields if role == "research" else fields[:2], prefix)
+    seasons = int(sizes.get("seasons", fields[1]["default"]))
+    options = [(season, shock) for season in range(1, seasons + 1) for shock in SHOCKS]
+    event_key = prefix + "events"
+    selected = st.session_state.get(event_key, [])
+    valid = [event for event in selected if event in options]
+    if selected != valid:
+        st.session_state[event_key] = valid
+    events = st.multiselect(
+        tr("指定灾害季节（可选）", "Scheduled hazards (optional)"), options, key=event_key,
+        format_func=lambda event: tr(f"第 {event[0]} 季 · {title(SHOCKS[event[1]])}",
+                                     f"Season {event[0]} · {title(SHOCKS[event[1]])}"),
+        help=tr("指定季节使用所选冲击，其余季节按配置概率抽样。",
+                "Assigned hazards apply in the selected seasons. Other seasons use calibrated probabilities."),
     )
-
-
-def collect_spec() -> dict:
-    population = {
-        f["key"]: st.session_state[_field_key("population", f)]
-        for f in SCHEMA["population"]["fields"]
-    }
-    risk = {
-        f["key"]: st.session_state[_field_key("risk", f)]
-        for f in SCHEMA["population"]["risk"]
-    }
-    behaviour = {
-        f["key"]: st.session_state[_field_key("behaviour", f)]
-        for f in SCHEMA["population"]["behaviour"]
-    }
-    counties = {}
-    for county in SCHEMA["population"]["counties"]:
-        counties[county["id"]] = {
-            f["key"].split(".", 1)[1]: st.session_state[_field_key("county", f)]
-            for f in county["fields"]
-        }
-
-    technologies = {}
-    for tech in SCHEMA["technologies"]:
-        technologies[tech["id"]] = {
-            f["key"].split(".", 1)[1]: st.session_state[_field_key("technology", f)]
-            for f in tech["fields"]
-        }
-
-    shocks = {}
-    for shock in SCHEMA["shocks"]:
-        shocks[shock["id"]] = {
-            f["key"].split(".", 1)[1]: st.session_state[_field_key("shock", f)]
-            for f in shock["fields"]
-        }
-
-    instruments = {}
-    for inst in SCHEMA["instruments"]:
-        if st.session_state[f"enabled_{inst['id']}"]:
-            instruments[inst["id"]] = {
-                f["key"]: st.session_state[_field_key(f"policy_{inst['id']}", f)]
-                for f in inst["variables"]
-            }
-
     forced = {}
-    for choice in st.session_state["forced_pairs"]:
-        season_text, shock_id = choice.split(" · ", 1)
-        season = int(season_text.removeprefix("第 ").removesuffix(" 季"))
-        forced.setdefault(season, []).append(shock_id.split(" ", 1)[0])
-
-    return {
-        "overrides": {
-            "population": population, "counties": counties, "risk": risk,
-            "behaviour": behaviour, "technologies": technologies, "shocks": shocks,
-        },
-        "instruments": instruments,
-        "forced_shocks": forced,
-        "seed": int(st.session_state["seed"]),
-        "replicates": int(st.session_state["replicates"]),
-        "compare_baseline": bool(st.session_state["compare_baseline"]),
-    }
+    for season, shock in events:
+        forced.setdefault(season, []).append(shock)
+    col1, col2 = st.columns(2)
+    with col1:
+        seed = st.number_input(tr("随机种子", "Random seed"), 1, 99_999_999, DEFAULT_SEED,
+                               key=prefix + "seed")
+    with col2:
+        reps = st.number_input(tr("配对重复次数", "Paired replications"), 1, 10, 3, key=prefix + "reps")
+    compare = True
+    if role == "research":
+        compare = st.checkbox(tr("同时运行基准情景", "Run a paired baseline"), value=True, key=prefix + "pair")
+    return {"overrides": {"population": sizes}, "instruments": {}, "forced_shocks": forced,
+            "seed": int(seed), "replicates": int(reps), "compare_baseline": compare}
 
 
-def run_model(spec: dict) -> dict:
-    progress_bar = st.progress(0.02, text="准备配置")
+def advanced_controls(spec):
+    overrides = spec["overrides"]
+    policy_tab, hazard_tab, tech_tab, farmer_tab = st.tabs([
+        tr("政策工具", "Policy instruments"), tr("灾害参数", "Hazard parameters"),
+        tr("技术参数", "Technology parameters"), tr("农户与契约", "Farms and contracts"),
+    ])
+    with policy_tab:
+        key = st.selectbox(tr("载入预设", "Load a preset"), list(PRESETS),
+                           key="control:research:preset", format_func=preset_label)
+        # Separate widget keys per preset preserve each customised policy draft.
+        defaults = PACKAGES[key]
+        for item in SCHEMA["instruments"]:
+            ident = item["id"]
+            with st.expander(title(item)):
+                enabled = st.checkbox(tr("启用", "Enable"), value=ident in defaults,
+                                      key=f"control:research:{key}:{ident}:on")
+                values = defaults.get(ident, {})
+                if enabled:
+                    fields = [dict(field, default=values.get(field["key"], field["default"]))
+                              for field in item["variables"]]
+                    spec["instruments"][ident] = values | edit_fields(fields, f"research:{key}:{ident}")
+    with hazard_tab:
+        overrides["shocks"] = {}
+        for item in SHOCKS.values():
+            with st.expander(title(item)):
+                changes = edit_fields(item["fields"], "research:hazards")
+                if changes:
+                    overrides["shocks"][item["id"]] = changes
+    with tech_tab:
+        overrides["technologies"] = {}
+        for item in SCHEMA["technologies"]:
+            with st.expander(title(item)):
+                changes = edit_fields(item["fields"], "research:technologies")
+                if changes:
+                    overrides["technologies"][item["id"]] = changes
+    with farmer_tab:
+        population = SCHEMA["population"]
+        with st.expander(tr("风险态度与契约", "Risk attitudes and contracts")):
+            overrides["risk"] = edit_fields(population["risk"], "research:risk")
+            overrides["behaviour"] = edit_fields(population["behaviour"], "research:behaviour")
+        st.caption(tr("调整县域农户数会以六县合计作为总样本。其他县域修改保留上方设定的样本规模。",
+                      "Editing county farmer counts sets the sample to their sum. Other county edits retain the selected sample size."))
+        overrides["counties"] = {}
+        for county in population["counties"]:
+            with st.expander(f"{county['id']} · {tr(county['label'], COUNTY_EN[county['id']])}"):
+                changes = edit_fields(county["fields"], "research:counties")
+                if changes:
+                    overrides["counties"][county["id"]] = changes
+
+
+def run_model(spec):
+    population = spec["overrides"].get("population", {})
+    counties = spec["overrides"].get("counties", {})
+    n = population.get("n_farmers", SCHEMA["population"]["fields"][0]["default"])
+    if any("n_farmers" in fields for fields in counties.values()):
+        n = sum(counties.get(c["id"], {}).get("n_farmers", c["fields"][0]["default"])
+                for c in SCHEMA["population"]["counties"])
+    seasons = population.get("seasons", SCHEMA["population"]["fields"][1]["default"])
+    reps = spec["replicates"]
+    if n < 1 or n * seasons * reps > 180_000:
+        st.error(tr("样本规模超出可运行范围。请检查农户数、季数和重复次数。",
+                    "Simulation size is out of range. Check the farm count, seasons and replications."))
+        return None
+
+    progress_bar = st.progress(0.02, text=tr("准备配置", "Preparing configuration"))
+    cache = load_cache()
     workdir = runner.temp_workdir()
     try:
-        cfg_dir = runner.build_config_dir(spec["overrides"], workdir)
-        reps = spec["replicates"]
+        cfg = runner.build_config_dir(spec["overrides"], workdir / "scenario")
+        baseline = comparison = None
         arms = 2 if spec["compare_baseline"] else 1
         completed = 0
 
         def progress(tag, i, total):
             nonlocal completed
             completed += 1
-            value = min(0.95, 0.05 + 0.9 * completed / (reps * arms))
-            progress_bar.progress(value, text=f"{tag}：第 {i}/{total} 次重复")
+            progress_bar.progress(0.05 + 0.9 * completed / (reps * arms),
+                                  text=tr(f"{tag} · 第 {i}/{total} 次", f"{tag} · Replication {i}/{total}"))
 
-        policy = runner.run_scenario(
-            cfg_dir, spec["instruments"], spec["seed"], reps,
-            spec["forced_shocks"], progress, "政策情景",
-        )
-        baseline = comparison = None
+        seed, forced = spec["seed"], spec["forced_shocks"]
+        scenario = runner.run_scenario(cfg, spec["instruments"], seed, reps, forced,
+                                       progress, tr("试验情景", "Scenario"))
         if spec["compare_baseline"]:
-            baseline = runner.run_scenario(
-                cfg_dir, {}, spec["seed"], reps, spec["forced_shocks"],
-                progress, "基准情景",
-            )
-            comparison = runner.compare(policy, baseline)
-        CACHE.save()
-        progress_bar.progress(1.0, text="仿真完成")
-        return {
-            "policy": policy, "baseline": baseline, "comparison": comparison,
-            "instruments": spec["instruments"], "seed": spec["seed"],
-            "replicates": reps, "cache": CACHE.stats(),
-        }
+            base_overrides = spec.get("baseline_overrides", spec["overrides"])
+            if base_overrides != spec["overrides"]:
+                cfg = runner.build_config_dir(base_overrides, workdir / "comparator")
+            baseline = runner.run_scenario(cfg, spec.get("baseline_instruments", {}), seed, reps, forced,
+                                           progress, tr("对照情景", "Comparator"))
+            comparison = runner.compare(scenario, baseline)
+        cache.save()
+        progress_bar.progress(1.0, text=tr("仿真完成", "Simulation complete"))
+        return {"policy": scenario, "baseline": baseline, "comparison": comparison, "spec": spec}
     finally:
         shutil.rmtree(workdir, ignore_errors=True)
 
 
-def format_value(value, style: str | None = None, signed: bool = False) -> str:
+RATE_METRICS = {"mitigation_rate", "effective_use_rate", "mean_loss_fraction", "exit_rate",
+                "adopt_T1", "adopt_T2", "adopt_T3", "service_T3"}
+MONEY_METRICS = {"mean_income", "income_p10", "fiscal_cumulative", "fiscal_spend"}
+
+
+def format_value(value, metric, *, change=False):
     if value is None:
         return "—"
-    sign = "+" if signed and value > 0 else ""
-    if style == "pct":
-        return f"{sign}{value:.1%}"
-    if style == "money":
-        return f"{sign}¥{value:,.0f}"
-    return f"{sign}{value:,.3g}"
+    sign = "+" if change else ""
+    if metric in RATE_METRICS:
+        if change:
+            return tr(f"{100 * value:+.2f} 个百分点", f"{100 * value:+.2f} pp")
+        return f"{value:.2%}"
+    if metric in MONEY_METRICS:
+        return f"{value:{sign},.0f} CNY"
+    return f"{value:{sign},.3f}"
 
 
-def result_csv(result: dict) -> bytes:
-    policy = result["policy"]["series"]
-    data = {"season": policy["season"]}
-    shocks = policy.get("shocks")
-    if shocks is not None:
-        data["shocks"] = shocks
-    for key in runner.SERIES_KEYS:
-        if key in policy:
-            data[f"policy_{key}"] = policy[key]
-    baseline = (result.get("baseline") or {}).get("series")
-    if baseline:
-        for key in runner.SERIES_KEYS:
-            if key in baseline:
-                data[f"baseline_{key}"] = baseline[key]
-    buf = io.StringIO()
-    pd.DataFrame(data).to_csv(buf, index=False)
-    return buf.getvalue().encode("utf-8-sig")
-
-
-def render_results(result: dict) -> None:
-    st.subheader("仿真结果")
-    enabled = ", ".join(result["instruments"]) or "无新增政策工具"
-    st.caption(
-        f"随机种子 {result['seed']} · 重复 {result['replicates']} 次 · "
-        f"启用工具 {enabled} · 契约缓存 {result['cache']['entries']} 条"
-    )
-
-    objective_map = {o["key"]: o for o in SCHEMA["objectives"]}
-    comparison = result.get("comparison")
-    if comparison:
-        objectives = [o for o in SCHEMA["objectives"] if o["key"] in comparison]
-        for start in range(0, len(objectives), 4):
-            cols = st.columns(4)
-            for col, objective in zip(cols, objectives[start:start + 4]):
-                item = comparison[objective["key"]]
-                with col:
-                    st.metric(
-                        objective["label"],
-                        format_value(item["policy"], objective["fmt"]),
-                        format_value(item["diff"], objective["fmt"], signed=True),
-                        delta_color="normal" if objective["direction"] == "max" else "inverse",
-                    )
-                    half = item.get("half95")
-                    if half is None:
-                        st.caption("仅 1 次重复，无法估计区间")
-                    elif item["distinguishable"] is False:
-                        st.caption(f"与随机波动无法区分（配对 95% 区间 ±{format_value(half, objective['fmt'])}）")
-                    else:
-                        st.caption(f"配对 95% 区间 ±{format_value(half, objective['fmt'])}")
-    else:
-        st.info("本次未运行基准情景，因此只显示政策情景结果。")
-
-    policy_series = result["policy"]["series"]
-    available = [k for k in runner.SERIES_KEYS if k in policy_series]
-    default_charts = [k for k in (
-        "mitigation_rate", "effective_use_rate", "mean_wait_days", "mean_income"
-    ) if k in available]
-    selected = st.multiselect(
-        "逐季图表指标", available, default=default_charts,
-        format_func=lambda k: SCHEMA["metrics"].get(k, k), key="result_chart_metrics",
-    )
-    baseline_series = (result.get("baseline") or {}).get("series")
-    for start in range(0, len(selected), 2):
-        cols = st.columns(2)
-        for col, metric in zip(cols, selected[start:start + 2]):
-            chart_data = pd.DataFrame({
-                "季": policy_series["season"], "政策情景": policy_series[metric],
-            })
-            if baseline_series and metric in baseline_series:
-                chart_data["基准情景"] = baseline_series[metric]
-            with col:
-                st.markdown(f"**{SCHEMA['metrics'].get(metric, metric)}**")
-                st.line_chart(chart_data, x="季", y=[c for c in chart_data if c != "季"])
-
+def render_results(result, metrics, scope, labels):
+    st.subheader(tr("情景比较", "Scenario comparison"))
+    spec = result["spec"]
+    st.caption(tr(f"随机种子 {spec['seed']} · {spec['replicates']} 次重复 · 模拟值",
+                  f"Seed {spec['seed']} · {spec['replicates']} replications · simulated values"))
+    scenario, baseline = map(localized, labels)
+    policy = result["policy"]
+    comparison = result["comparison"] or {}
+    for col, metric in zip(st.columns(len(metrics)), metrics):
+        with col:
+            item = comparison.get(metric, {})
+            st.metric(metric_label(metric), format_value(policy["summary"].get(metric, {}).get("mean"), metric),
+                      delta=format_value(item["diff"], metric, change=True) if item else None,
+                      delta_color="off")
+            if item and item["half95"] is None:
+                st.caption(tr("单次运行，无法估计区间", "One run. Interval unavailable."))
+            elif item and not item["distinguishable"]:
+                st.caption(tr("配对 95% 区间包含零", "Paired 95% interval includes zero"))
     rows = []
-    for key, policy_item in result["policy"]["summary"].items():
-        if policy_item["mean"] is None:
+    for metric, summary in policy["summary"].items():
+        if summary["mean"] is None:
             continue
-        objective = objective_map.get(key, {})
-        style = objective.get("fmt")
-        row = {
-            "指标": SCHEMA["metrics"].get(key, key),
-            "政策情景": format_value(policy_item["mean"], style),
-            "重复间标准差": format_value(policy_item["sd"], style),
-        }
-        if comparison and key in comparison:
-            item = comparison[key]
+        item = comparison.get(metric, {})
+        half = item.get("half95")
+        row = {tr("指标", "Metric"): metric_label(metric),
+               scenario: format_value(summary["mean"], metric)}
+        if spec["compare_baseline"]:
             row.update({
-                "基准情景": format_value(item["baseline"], style),
-                "差异": format_value(item["diff"], style, signed=True),
-                "配对 95% 区间": ("—" if item.get("half95") is None
-                                  else "±" + format_value(item["half95"], style)),
-                "相对变化": "—" if item["rel"] is None else f"{item['rel']:+.1%}",
+                baseline: format_value(item.get("baseline"), metric),
+                tr("情景差异", "Difference"): format_value(item.get("diff"), metric, change=True),
+                tr("配对 95% 区间", "Paired 95% interval"): "—" if half is None else
+                "± " + format_value(half, metric, change=metric in RATE_METRICS).lstrip("+"),
             })
         rows.append(row)
-    st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch")
-    st.download_button(
-        "下载逐季结果 CSV", result_csv(result), "sichuan_smartagri_results.csv",
-        "text/csv", width="stretch",
+
+    series = policy["series"]
+    base_series = (result["baseline"] or {}).get("series", {})
+    available = [key for key in runner.SERIES_KEYS if key in series]
+    metric = st.selectbox(tr("逐季图表指标", "Seasonal chart metric"), available,
+                          index=available.index(next((k for k in metrics if k in available), available[0])),
+                          key=f"control:{scope}:chart", format_func=metric_label)
+    season = tr("季节", "Season")
+    data = {season: series["season"], scenario: series[metric]}
+    if metric in base_series:
+        data[baseline] = base_series[metric]
+    st.line_chart(pd.DataFrame(data), x=season, y=[key for key in data if key != season],
+                  y_label=metric_label(metric))
+    with st.expander(tr("查看全部指标和下载", "All metrics and downloads")):
+        st.dataframe(rows, hide_index=True, width="stretch")
+        data = {"season": series["season"], "shocks": series["shocks"]}
+        for arm, values in (("policy", series), ("baseline", base_series)):
+            data.update({f"{arm}_{key}": values[key] for key in available if key in values})
+        csv = pd.DataFrame(data).to_csv(index=False).encode("utf-8-sig")
+        left, right = st.columns(2)
+        left.download_button(tr("下载逐季 CSV", "Download seasonal CSV"), csv, "sichuan_results.csv", "text/csv")
+        right.download_button(tr("下载复现实验设置", "Download experiment settings"),
+                              json.dumps(spec, ensure_ascii=False, indent=2),
+                              "sichuan_scenario.json", "application/json")
+
+
+def submit_and_show(spec, scope, metrics, labels):
+    key = f"result:{scope}"
+    if st.button(tr("运行仿真比较", "Run simulation"), type="primary", key=f"run:{scope}"):
+        st.session_state.pop(key, None)
+        try:
+            result = run_model(spec)
+            if result:
+                st.session_state[key] = result, labels
+        except Exception:
+            st.error(tr("仿真未完成。请调整参数或联系平台维护人员。",
+                        "The simulation could not finish. Adjust the inputs or contact the platform maintainer."))
+            import logging
+            logging.getLogger(__name__).exception("Simulation failed")
+    if key in st.session_state:
+        result, run_labels = st.session_state[key]
+        if result["spec"] != spec:
+            st.info(tr("下方显示上次运行。请重新运行以应用本次修改。",
+                       "Showing the previous run. Run again to apply the current inputs."))
+        render_results(result, metrics, scope, run_labels)
+
+
+@st.cache_data
+def reference_rows():
+    if LATEST_REFERENCE.exists():
+        data = pd.read_csv(LATEST_REFERENCE).rename(columns={
+            "relative_pct": "pooled_rel_pct", "relative_half95": "pooled_rel_half", "n": "pooled_n",
+        })
+        date = "2026-10"
+    elif LEGACY_REFERENCE.exists():
+        data = pd.read_csv(LEGACY_REFERENCE)
+        date = "2026-09"
+    else:
+        return [], ""
+    return data.sort_values("pooled_rel_pct", ascending=False).to_dict("records"), date
+
+
+def government_reference():
+    rows, date = reference_rows()
+    if not rows:
+        return
+    with st.expander(tr("查看已归档的政策仿真结果", "View archived policy simulation results")):
+        st.caption(tr(f"归档批次 {date}。校准冲击下的配对结果，变化以无新增政策的减损率为分母。",
+                      f"Archive {date}. Paired results under calibrated shocks. Relative effects use the no-new-policy mitigation rate as the denominator."))
+        st.dataframe([{
+            tr("政策包", "Package"): preset_label(row["scenario"]),
+            tr("减损率相对变化", "Relative change in mitigation"): f"{row['pooled_rel_pct']:+.1f}%",
+            tr("95% 区间", "95% interval"): (
+                f"[{row['pooled_rel_pct'] - row['pooled_rel_half']:+.1f}%, "
+                f"{row['pooled_rel_pct'] + row['pooled_rel_half']:+.1f}%]"),
+            tr("配对种子数", "Paired seeds"): int(row["pooled_n"]),
+        } for row in rows], hide_index=True, width="stretch")
+
+
+def decision_workspace(role):
+    info = ROLES[role]
+    st.header(localized(info["name"]))
+    st.write(localized(info["question"]))
+    with st.expander(tr("样本、灾害与运行设置", "Sample, shocks and run settings")):
+        shared = run_setup(role)
+
+    labels = (("试验情景", "Scenario"), ("默认条件", "Default conditions"))
+    if role == "government":
+        left, right = st.columns(2)
+        with left:
+            preset = st.selectbox(tr("拟评估政策包", "Policy package to assess"), list(PRESETS),
+                                  index=list(PRESETS).index("voucher"), format_func=preset_label,
+                                  key="control:government:preset")
+        with right:
+            comparator = st.selectbox(tr("对照政策包", "Comparator package"), list(PRESETS),
+                                      format_func=preset_label, key="control:government:comparator")
+        changes = {"preset": preset, "comparator": comparator}
+        labels = ((PRESETS[preset]["label"], PRESETS[preset]["label_en"]),
+                  (PRESETS[comparator]["label"], PRESETS[comparator]["label_en"]))
+        st.caption(tr("比较减损、支出与低收入农户结果，可查看全部指标中的山区差距和退出率。",
+                      "Compare mitigation, spending and outcomes at the lower end of farm income. The full table includes upland gaps and exit rates."))
+        government_reference()
+        if preset == comparator:
+            st.info(tr("请选择两个不同的政策包。", "Select two different packages."))
+            return
+    elif role in ("farmer", "provider"):
+        st.markdown(f"**{title(T3)}**")
+        keys = {"service_price_per_mu", "capex_own_per_unit"} if role == "farmer" else {
+            "service_price_per_mu", "capacity_mu_per_unit_per_day",
+        }
+        changes = edit_fields([field for field in T3["fields"] if field["key"].split(".")[-1] in keys], role)
+        st.caption(tr("结果为代表性农户群体的模拟值。可在逐季图表中比较服务模式占比与交付努力。",
+                      "Results describe a representative farm population. Use the seasonal chart to compare service-mode uptake and delivered effort."))
+    elif role == "cooperative":
+        values = SCHEMA["cooperative"]
+        changes = edit_fields([
+            {"key": "access_discount", "label": "成员服务获取成本折减比例",
+             "default": float(values["access_discount"]), "min": 0.0, "max": 1.0, "step": 0.01, "type": "number"},
+            {"key": "literacy_bonus", "label": "成员数字素养提升",
+             "default": float(values["literacy_bonus"]), "min": 0.0, "max": 1.0, "step": 0.01, "type": "number"},
+        ], role)
+    else:
+        advanced_controls(shared)
+        labels = (("试验情景", "Scenario"), ("无新增政策", "No new policy"))
+        submit_and_show(shared, role, info["metrics"], labels)
+        return
+    if role != "government" and not changes:
+        st.info(tr("更改上方至少一个角色参数，即可与默认条件比较。",
+                   "Change at least one role parameter to compare against default conditions."))
+        if f"result:{role}" not in st.session_state:
+            return
+    spec = decision_spec(role, shared, changes, PACKAGES)
+    submit_and_show(spec, role, info["metrics"], labels)
+
+
+def teaching_workspace():
+    st.header(tr("课堂实验", "Teaching lab"))
+    st.write(tr("阅读案例并作出判断，再运行配对实验，用模型结果解释机制。",
+                "Read the case, make a prediction, then run a paired experiment and explain the mechanism."))
+    case = st.selectbox(tr("教学案例", "Classroom case"), list(LESSONS), key="lesson:case",
+                        format_func=lambda key: localized(LESSONS[key]["name"]))
+    lesson = LESSONS[case]
+    st.write(localized(lesson["brief"]))
+    st.caption(tr("统一实验设计：100 户、4 季、3 次配对重复。第 2 季固定施加指定灾害。",
+                  "Fixed design: 100 farms, four seasons and three paired replications. The designated shock is imposed in season 2."))
+    st.caption(title(SHOCKS[lesson["shock"]]))
+    answer = st.radio(localized(lesson["prompt"]), range(len(lesson["choices"])), index=None,
+                      key=f"lesson:{case}:answer",
+                      format_func=lambda i: localized(lesson["choices"][i]))
+    if answer is not None:
+        if answer == lesson["answer"]:
+            st.success(tr("回答正确。", "Correct."))
+        else:
+            st.info(tr("可以再想一想，也可以运行实验检验你的判断。", "Try again, or test your reasoning by running the experiment."))
+        st.write(localized(lesson["feedback"]))
+    default = next(field["default"] for field in SHOCKS["D3"]["fields"]
+                   if field["key"] == "D3.tech_availability_multiplier")
+    labels = (("服务券＋运力", "Vouchers + capacity"), ("仅服务券", "Vouchers only")) if case == "voucher" else (
+        ("提高可用性", "Improved availability"), ("默认灾时可用性", "Default hazard availability"),
     )
+    submit_and_show(lesson_spec(case, DEFAULT_SEED, PACKAGES, default), f"lesson:{case}", lesson["metrics"], labels)
 
 
-initialise_state()
-
-st.markdown(
-    """
-    <div class="hero">
-      <h1>四川智慧农业政策仿真平台</h1>
-      <p>智慧农业技术采用、服务努力、灾害韧性与政策组合的 ABM–SD 情景实验</p>
-    </div>
-    """,
-    unsafe_allow_html=True,
-)
-
+preserve_widgets()
 with st.sidebar:
-    st.subheader("运行设置")
-    st.number_input("随机种子", min_value=1, max_value=99_999_999, step=1, key="seed")
-    st.number_input("重复次数", min_value=1, max_value=10, step=1, key="replicates",
-                    help="每次重复中政策与基准共用同一随机种子，效果按逐次配对差值计算 95% 区间。"
-                         "1 次重复无法给出区间；政策效果较小时，10 次重复也可能不足以区分。")
-    st.checkbox("同时运行配对基准情景", key="compare_baseline",
-                help="政策与基准使用同一随机种子和天气路径。")
-    st.caption(f"模型版本 {SCHEMA['model_version']}")
-    st.caption(f"契约缓存：{CACHE.stats()['entries']} 条")
-    if st.button("恢复全部默认值", width="stretch"):
-        reset_controls()
+    st.selectbox("语言 / Language", ("zh", "en"), key="language",
+                 format_func=lambda language: {"zh": "简体中文", "en": "English"}[language])
+    mode = st.radio(tr("工作空间", "Workspace"), ("decision", "teaching"), key="workspace",
+                    format_func=lambda key: {"decision": tr("决策工作台", "Decision workspace"),
+                                             "teaching": tr("教学实验", "Teaching lab")}[key])
+    if mode == "decision":
+        role = st.selectbox(tr("决策视角", "Decision perspective"), list(ROLES), key="control:role",
+                            format_func=lambda key: localized(ROLES[key]["name"]))
+    st.caption(tr(f"模型版本 {SCHEMA['model_version']}", f"Model version {SCHEMA['model_version']}"))
+    if st.button(tr("重置本工作台", "Reset this workspace")):
+        prefix = f"control:{role}:" if mode == "decision" else "lesson:"
+        for key in list(st.session_state):
+            if key.startswith((prefix, "result:lesson:" if mode == "teaching" else f"result:{role}")):
+                st.session_state.pop(key)
         st.rerun()
 
-tab_policy, tab_shock, tab_tech, tab_farm = st.tabs([
-    "政策工具", "冲击情景", "技术参数", "农户与契约",
-])
-
-with tab_policy:
-    left, right = st.columns([3, 1])
-    preset_labels = {p["key"]: p["label"] for p in SCHEMA["presets"]}
-    with left:
-        st.selectbox(
-            "政策预设", [""] + list(preset_labels), key="preset",
-            format_func=lambda x: "选择预设情景…" if not x else preset_labels[x],
-        )
-    with right:
-        st.write("")
-        if st.button("应用预设", width="stretch", disabled=not st.session_state["preset"]):
-            apply_preset(st.session_state["preset"])
-            st.rerun()
-
-    for inst in SCHEMA["instruments"]:
-        enabled_key = f"enabled_{inst['id']}"
-        title = f"{inst['id']} · {inst['name_zh']}"
-        with st.expander(title, expanded=st.session_state[enabled_key]):
-            st.checkbox("启用该政策工具", key=enabled_key)
-            st.caption(inst["equity_flag"])
-            if inst.get("mechanism"):
-                st.markdown(f"**作用机制：** {inst['mechanism']}")
-            for side_effect in inst.get("side_effects", []):
-                st.warning(side_effect)
-            cols = st.columns(2)
-            for index, field in enumerate(inst["variables"]):
-                with cols[index % 2]:
-                    render_field(
-                        field, _field_key(f"policy_{inst['id']}", field),
-                        disabled=not st.session_state[enabled_key],
-                    )
-
-with tab_shock:
-    for shock in SCHEMA["shocks"]:
-        with st.expander(f"{shock['id']} · {shock['name_zh']} — {shock['name_en']}",
-                         expanded=shock["id"] == "D3"):
-            if shock.get("why"):
-                st.markdown(f"**纳入原因：** {shock['why']}")
-            cols = st.columns(2)
-            for index, field in enumerate(shock["fields"]):
-                with cols[index % 2]:
-                    render_field(field, _field_key("shock", field))
-
-    seasons = int(st.session_state[_field_key("population", SCHEMA["population"]["fields"][1])])
-    shock_names = {s["id"]: s["name_zh"] for s in SCHEMA["shocks"]}
-    forced_options = [
-        f"第 {season} 季 · {shock_id} {shock_names[shock_id]}"
-        for season in range(1, seasons + 1) for shock_id in shock_names
-    ]
-    st.multiselect(
-        "强制冲击排程（可选）", forced_options, key="forced_pairs",
-        help="用于把指定灾害固定安排在指定季节；留空则由概率过程生成。",
-    )
-
-with tab_tech:
-    for tech in SCHEMA["technologies"]:
-        with st.expander(f"{tech['id']} · {tech['name_zh']} — {tech['name_en']}"):
-            st.caption(tech["channel"])
-            if tech.get("mechanism"):
-                st.markdown(f"**韧性机制：** {tech['mechanism']}")
-            cols = st.columns(2)
-            for index, field in enumerate(tech["fields"]):
-                with cols[index % 2]:
-                    render_field(field, _field_key("technology", field))
-
-with tab_farm:
-    st.subheader("人口与规模")
-    cols = st.columns(3)
-    for index, field in enumerate(SCHEMA["population"]["fields"]):
-        with cols[index % 3]:
-            render_field(field, _field_key("population", field))
-
-    st.subheader("风险态度分布")
-    cols = st.columns(2)
-    for index, field in enumerate(SCHEMA["population"]["risk"]):
-        with cols[index % 2]:
-            render_field(field, _field_key("risk", field))
-
-    st.subheader("契约与行为参数")
-    cols = st.columns(2)
-    for index, field in enumerate(SCHEMA["population"]["behaviour"]):
-        with cols[index % 2]:
-            render_field(field, _field_key("behaviour", field))
-
-    st.subheader("六个代表性县域")
-    st.caption("修改县域农户数量后，总农户数量将以六县之和为准。")
-    for county in SCHEMA["population"]["counties"]:
-        with st.expander(f"{county['id']} · {county['label']} — {county['terrain']}"):
-            cols = st.columns(2)
-            for index, field in enumerate(county["fields"]):
-                with cols[index % 2]:
-                    render_field(field, _field_key("county", field))
-
-st.markdown(
-    """
-    <div class="note">
-      <strong>结果性质说明：</strong>
-      契约核心已对照 Guo, H. (2015) <em>Optimal ordering decision and incentives for yield improvement under random demand</em>.
-      PhD thesis. McMaster University. 结果验证通过；其余为<strong>条件性情景推演，而非预测</strong>。
-      影响结果的关键参数（服务商努力成本、服务商风险厌恶、机械服务的防洪效率）仍是有依据的先验值而非实测值；
-      交互式运行的重复次数有限，请以上方经充分重复的参考结果判断政策分组。
-    </div>
-    """,
-    unsafe_allow_html=True,
-)
-st.write("")
-
-render_reference()
-
-if st.button("运行仿真", type="primary", width="stretch"):
-    spec = collect_spec()
-    work_units = (int(spec["overrides"]["population"]["n_farmers"])
-                  * int(spec["overrides"]["population"]["seasons"])
-                  * spec["replicates"])
-    if work_units > 2000 * 30 * 3:
-        st.error("运行规模过大：农户数 × 季数 × 重复次数超过上限，请减少其中之一。")
-    else:
-        try:
-            with st.spinner("模型正在运行，请勿关闭页面…"):
-                st.session_state["last_result"] = run_model(spec)
-        except Exception as exc:  # noqa: BLE001
-            st.exception(exc)
-
-if "last_result" in st.session_state:
-    render_results(st.session_state["last_result"])
+st.title(tr("四川智慧农业决策平台", "Sichuan Smart Agriculture Decision Platform"))
+st.caption(tr("基于契约、主体仿真与系统动力学的农户韧性情景实验",
+              "Farm resilience scenarios using contracts, agent-based modelling and system dynamics"))
+with st.expander(tr("模型与指标说明", "Model and metric guide")):
+    st.write(tr("平台输出是在设定参数和灾害条件下的模拟结果。成对情景共享随机种子。减损率表示模型内避免的潜在损失占比，百分比指标的差值用百分点表示。",
+                "Outputs are conditional simulations. Paired scenarios share random seeds. The mitigation rate is the modelled share of potential losses avoided. Differences between rates are expressed in percentage points."))
+    st.write(tr("契约模块改编自 Guo、Parlar 与 Zhang（2025）未发表手稿。服务商努力成本、风险偏好和灾害中的技术效能是影响结果的重要假设。",
+                "The contract module adapts the unpublished manuscript by Guo, Parlar and Zhang (2025). Provider effort costs, risk preferences and technology efficacy under hazards are important assumptions."))
+if mode == "decision":
+    decision_workspace(role)
+else:
+    teaching_workspace()

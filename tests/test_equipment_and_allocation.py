@@ -52,10 +52,16 @@ def test_failure_config_is_actually_read():
     docstring was in.
     """
     def downtime(enabled):
+        # Summed over every season, not read off the last one: downtime is
+        # redrawn each season, so a single season with no failure among the
+        # handful of owners made this depend on one random draw.
         m = SmartAgriModel("baseline", seed=31, n_farmers=120, seasons=8)
         m.cfg["params"]["equipment_failure"]["enabled"] = enabled
-        m.run()
-        return sum(f.failure_downtime[t] for f in m.farmers for t in TECHS)
+        total = 0.0
+        for s in range(1, 9):
+            m.step(s)
+            total += sum(f.failure_downtime[t] for f in m.farmers for t in TECHS)
+        return total
 
     assert downtime(False) == 0.0
     assert downtime(True) > 0.0

@@ -222,7 +222,9 @@ def calibrate(panel: pd.DataFrame) -> dict:
     """Derive occurrence probability, severity Beta and spatial correlation.
 
     Drought hazards use a STANDARDISED PRECIPITATION ANOMALY computed against
-    each location's own 1991-2024 Jul-Aug climatology, which is the standard
+    each location's Jul-Aug climatology in the supplied panel (1991-2024
+    for the full calibration). Period-split diagnostics therefore recompute
+    the standardisation separately in each period. This is the standard
     climatological approach and the one that matches operational drought
     classification. An absolute dry-spell threshold was tried first and
     rejected: in a monsoon climate a 20-day rain-free spell is so rare
@@ -313,6 +315,9 @@ def calibrate(panel: pd.DataFrame) -> dict:
     a, b = _beta_moments(sev_pool)
     hotp = panel.pivot(index="year", columns="county", values="hot_days")
     zpiv = panel.pivot(index="year", columns="county", values="spi")
+    # Historical spatial calibration uses a percentile-only compound proxy,
+    # omitting the five-hot-day floor used for occurrence above. The refreshed
+    # validation compares defined D3 events and discloses the resulting gap.
     ind3 = ((zpiv <= D3_Z) & (hotp >= hotp.quantile(0.75))).astype(float)
     corr = ind3.corr().to_numpy()
     comp_df = pd.DataFrame(comp_index, index=sorted(panel.year.unique()))

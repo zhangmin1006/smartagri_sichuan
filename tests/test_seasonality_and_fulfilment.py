@@ -186,3 +186,31 @@ def test_billing_follows_seasonal_intensity_for_bought_operations(tmp_path):
     assert intensity_slack < intensity_peak
     for f in m.farmers[:5]:
         assert f.service_area_mu == pytest.approx(f.area_mu * intensity_slack)
+
+
+def test_ownership_capital_cost_is_spread_over_the_seasons_in_a_year():
+    """Straight-line recovery is annual; one step is one of two seasons."""
+    m = SmartAgriModel("baseline", seed=11, n_farmers=40, seasons=1,
+                       instruments={"P1": {"subsidy_rate": 0.4}})
+    assert m.seasons_per_year == 2
+    for f in m.farmers:
+        f.decide_adoption = lambda *args: None
+        f.irrigation = True
+        f.mode.update(T1="none", T2="own", T3="none")
+    terms = {}
+    original = m.gov.terms
+
+    def capture(*args, **kwargs):
+        out = original(*args, **kwargs)
+        terms.update(out)
+        return out
+
+    m.gov.terms = capture
+    rec = m.step(1, force_shocks=[])
+    assert not any(f.exited for f in m.farmers)
+    spec = m.tech_spec["T2"]["model"]
+    subsidy = sum(min(spec["capex_per_mu"] * f.area_mu * terms["subsidy_rate"],
+                      terms["subsidy_cap"]) for f in m.farmers)
+    assert subsidy > 0
+    assert rec.fiscal_spend == pytest.approx(
+        subsidy / (spec["lifetime_years"] * m.seasons_per_year))

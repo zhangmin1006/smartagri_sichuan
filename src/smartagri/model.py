@@ -577,7 +577,11 @@ class SmartAgriModel:
                         break
 
     def _wire_network(self) -> None:
-        """Small-world peer network with a strong within-county bias."""
+        """County-biased directed peer sets with local-tie rewiring.
+
+        This is not a Watts-Strogatz ring lattice. The configured k is a
+        target: removing self-links and duplicates can reduce realised degree.
+        """
         p = self.cfg["params"]["behaviour"]["peer_network"]
         k, bias = int(p["k"]), float(p["within_county_bias"])
         # p_rewire was declared (type: watts_strogatz) but never read, so the
@@ -889,6 +893,13 @@ class SmartAgriModel:
         base_val = float(p["production"]["base_yield_value_per_mu"])
         stage_vuln = p["loss"]["stage_vulnerability"]
         cap_mit = float(p["loss"]["max_total_mitigation"])
+        # Hazards that share one physical cause are not additive in a county.
+        # D3 is defined as heat PLUS drought, so a dry spell that also meets
+        # the D3 heat criterion triggers D1 as well; summing the two counted
+        # the same drought twice. Within each group only the member with the
+        # larger no-technology damage in the county is kept.
+        overlap_groups = [set(g) for g in
+                          (p["loss"].get("non_additive_hazards") or [])]
         losses, incomes, avoided = [], [], []
         delivered, failures = 0, 0
 
@@ -906,12 +917,18 @@ class SmartAgriModel:
             # the loop kept only the last event's factors.
             f._last_atten = {}
             best_mit = -1.0
-            for ev in events:
-                if ev.is_economic:
-                    continue
-                spec_m = self.disrupt_spec[ev.shock_id].get("model", {})
-                d = damage_fraction(ev, f.county, f.terrain, stage_vuln, spec_m,
-                                    float(f.irrigation))
+            hazards = [(ev, damage_fraction(
+                ev, f.county, f.terrain, stage_vuln,
+                self.disrupt_spec[ev.shock_id].get("model", {}),
+                float(f.irrigation))) for ev in events if not ev.is_economic]
+            for group in overlap_groups:
+                hit = [k for k, (ev, d0) in enumerate(hazards)
+                       if ev.shock_id in group and d0 > 0.0]
+                if len(hit) > 1:
+                    keep = max(hit, key=lambda k: hazards[k][1])
+                    hazards = [h for k, h in enumerate(hazards)
+                               if k == keep or k not in hit]
+            for ev, d in hazards:
                 _pending = {}
                 f._atten_sink = _pending
                 mit = self._mitigation(f, ev, tech_avail, reliability)
@@ -922,11 +939,7 @@ class SmartAgriModel:
                     f._last_atten = dict(_pending)
                 mitig_total = max(mitig_total, mit)
                 dmg += d * (1.0 - min(mit, cap_mit))
-            dmg_nomit = sum(
-                damage_fraction(ev, f.county, f.terrain, stage_vuln,
-                                self.disrupt_spec[ev.shock_id].get("model", {}),
-                                float(f.irrigation))
-                for ev in events if not ev.is_economic)
+            dmg_nomit = sum(d for _, d in hazards)
             dmg = float(np.clip(dmg, 0.0, 1.0))
             dmg_nomit = float(np.clip(dmg_nomit, 0.0, 1.0))
 
@@ -981,7 +994,10 @@ class SmartAgriModel:
                     capex = (m["capex_per_mu"] * f.area_mu
                              if "capex_per_mu" in m
                              else m.get("capex_own_per_unit", 0.0))
-                    life = max(m.get("lifetime_years", 5), 1)
+                    # Seasonal share of straight-line capital recovery, as in
+                    # agents.adoption_value: lifetime is in years, the step is
+                    # one season.
+                    life = max(m.get("lifetime_years", 5), 1) * self.seasons_per_year
                     sub = min(capex * gov_terms["subsidy_rate"],
                               gov_terms["subsidy_cap"])
                     paid += (capex - sub) / life + m.get("opex_per_mu", 0.0) * f.area_mu
@@ -1062,7 +1078,11 @@ class SmartAgriModel:
                 delivered += 1
             served_but_late = any(
                 f.mode[t] == "service" and f.effort[t] == 0.0 for t in TECHS)
-            if served_but_late or (mitig_total <= 0.01 and dmg > 0.2):
+            # A service failure needs a service: non-adopters with a large
+            # unmitigated loss were counted here too, feeding institutional
+            # trust the same artefact the individual trust update had.
+            if served_but_late or (any(f.mode[t] != "none" for t in TECHS)
+                                   and mitig_total <= 0.01 and dmg > 0.2):
                 failures += 1
 
             # -- 8. learning, trust, exit ------------------------------
@@ -1342,6 +1362,7 @@ class SmartAgriModel:
                 "disclosure", {}),
             "service_intensity": self._season_profile(
                 getattr(self, "_current_season", 1)),
+            "seasons_per_year": self.seasons_per_year,
             "rng": self.rng,
         }
 
@@ -1648,6 +1669,8 @@ class SmartAgriModel:
 
         Never a fixed percentage. The availability term is what makes D3
         expose the fragility of technology-based resilience claims.
+        tech_avail is the province-wide seasonal minimum over all drawn events,
+        including events other than the one currently being evaluated.
         """
         key = {"D1": "eta_drought", "D2": "eta_flood",
                "D3": "eta_compound"}.get(ev.shock_id, "eta_drought")
@@ -1689,6 +1712,9 @@ class SmartAgriModel:
                 # action window closes AND the farmer can act on it
                 usable = min(1.0, ev.warning_lead_days / max(ev.action_window_days, 0.1))
                 can_act = 1.0 if (f.mode["T3"] != "none" or f.mode["T2"] != "none") else 0.35
+                # Realised action requires a held T2/T3 bundle. Adoption
+                # forecasts additionally count irrigation (agents.py);
+                # that optimistic forecast is not an ex-post response gate.
                 contrib *= usable * can_act
                 atten *= usable * can_act
             getattr(f, "_atten_sink", f._last_atten)[t] = float(atten)
@@ -1734,7 +1760,9 @@ class SmartAgriModel:
         for t in TECHS:
             if (f.state[t] in (STATE_USED, STATE_EFFECTIVE)
                     and f.mode[t] != "none" and observed is not None):
-                # Normalise the observation back to INTRINSIC efficacy.
+                # Heuristic attenuation-adjusted learning signal. Whole-farm
+                # mitigation cannot identify each bundle's intrinsic efficacy
+                # when several technologies contribute to the observation.
                 # `observed` is the realised mitigation fraction, which
                 # already carries effort, terrain fit and reliability;
                 # belief_efficacy is consumed as eta and re-multiplied by
@@ -1774,9 +1802,15 @@ class SmartAgriModel:
                 f.belief_efficacy[t] = float(np.clip(
                     (1 - lr_peer) * f.belief_efficacy[t] + lr_peer * signal,
                     0.01, 0.9))
-        if observed is not None and observed > 0.15:
+        # Protection and service failure are judgements on technology the
+        # farmer actually relies on. Without this guard a non-adopter, whose
+        # observed mitigation is zero by construction, lost trust as a
+        # "service failure" after every damaging season. An unserved request
+        # still counts: the farmer chose the technology and it did not arrive.
+        uses_tech = any(f.mode[t] != "none" for t in TECHS)
+        if uses_tech and observed is not None and observed > 0.15:
             f.trust = min(0.95, f.trust + tr["gain_on_success"])
-        elif observed is not None and observed < 0.02:
+        elif uses_tech and observed is not None and observed < 0.02:
             f.trust = max(0.05, f.trust - tr["loss_on_service_failure"])
         # A LATE warning: D2 arrived and the warning came too close to it to
         # act on. Distinct from the false alarm handled above -- this one is
@@ -1785,8 +1819,10 @@ class SmartAgriModel:
         # for a second one and inventing a number to fit a distinction the
         # data does not make would be worse than sharing this one. Scaled by
         # the false-alarm rate, since a system that is often wrong is trusted
-        # less for being late as well.
-        if any(ev.shock_id == "D2" and ev.warning_lead_days < 0.6 for ev in events):
+        # less for being late as well. Only a T1 user receives the warning,
+        # so only a T1 user can be let down by its timing.
+        if f.mode["T1"] != "none" and any(
+                ev.shock_id == "D2" and ev.warning_lead_days < 0.6 for ev in events):
             f.trust = max(0.05, f.trust
                           - tr["loss_on_false_alarm"] * self._false_alarm_rate(f))
 

@@ -420,6 +420,13 @@ loss:
   # the differential fragility that D3 is in the model to expose.
   non_power_outage_share: 0.40
   max_total_mitigation: 0.65
+  # Hazards that are NOT additive in a county where they occur together.
+  # D3 is defined meteorologically as heat plus drought, so a dry spell that
+  # also meets the D3 heat criterion triggers D1 too; adding both damages
+  # counted the same drought twice. Within each group only the member with
+  # the larger no-technology damage in the county counts. [] restores the
+  # earlier additive behaviour.
+  non_additive_hazards: [[D1, D3]]
   stage_vulnerability:
     seedling: 0.6
     jointing: 0.8

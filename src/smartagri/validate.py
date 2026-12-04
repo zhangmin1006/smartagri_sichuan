@@ -8,8 +8,8 @@ Seven levels, each of which can fail and each of which reports evidence:
     V1  contract core         reproduce the published results of the source paper
     V2  runtime invariants    do the model's own theoretical bounds hold every step
     V3  accounting            are fiscal, capacity and area flows conserved
-    V4  shock module          does the generator reproduce the observed climate,
-                              including on a HELD-OUT decade it was not fitted to
+    V4  shock module          occurrence, binary spatial dependence and
+                              separately recalibrated period-split diagnostics
     V5  extreme conditions    does the model behave sanely at the limits
     V6  behavioural response  does adoption respond to fundamentals, given that
                               the response is mediated by belief updating
@@ -37,6 +37,10 @@ ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "outputs" / "validation"
 
 RESULTS: list[dict] = []
+
+def _compound_event_indicators(zmat: pd.DataFrame, hot: pd.DataFrame) -> pd.DataFrame:
+    """D3 event indicators with the occurrence definition's five-hot-day floor."""
+    return (zmat <= -1.0) & (hot >= hot.quantile(0.75).clip(lower=5.0))
 
 
 def record(level: str, test: str, expected: str, observed: str,
@@ -192,15 +196,22 @@ def v4_shock_module(n_draws: int = 3000) -> None:
            f"{n_draws} simulated seasons compounded to annual probability "
            "against 34 observed years")
 
-    # --- correlation structure -------------------------------------------
+    # --- annual correlation structure ------------------------------------
+    # The reanalysis indicators are annual. Aggregate the model's independent
+    # seasonal draws within each year before comparing binary correlations.
     sim = {h: [] for h in ("D1", "D2", "D3")}
     for _ in range(n_draws):
         row = {h: {c: 0.0 for c in counties} for h in sim}
-        for ev in gen.draw_season(1, 7):
-            for c, v in ev.county_severity.items():
-                row[ev.shock_id][c] = 1.0 if v > 0 else 0.0
+        for season_in_year in range(m.seasons_per_year):
+            for ev in gen.draw_season(season_in_year + 1, 7):
+                for c, v in ev.county_severity.items():
+                    if v > 0:
+                        row[ev.shock_id][c] = 1.0
         for h in sim:
             sim[h].append([row[h][c] for c in counties])
+    annual_rows = {f'{h}_{c}': np.asarray(sim[h])[:, i]
+                   for h in sim for i, c in enumerate(counties)}
+    pd.DataFrame(annual_rows).to_csv(OUT / 'v4_annual_indicators.csv', index=False)
     def _mean_binary_corr(mat: np.ndarray) -> float:
         """Mean pairwise correlation, ignoring columns with no variation."""
         keep = mat.std(axis=0) > 1e-9
@@ -225,8 +236,10 @@ def v4_shock_module(n_draws: int = 3000) -> None:
                            values="rainstorm_days") >= 2).astype(float).to_numpy(),
     }
     hot = panel.pivot(index="year", columns="county", values="hot_days")
-    obs_ind["D3"] = ((zmat <= -1.0) &
-                     (hot >= hot.quantile(0.75))).astype(float).to_numpy()
+    # Use the full D3 event definition, including the minimum five hot days.
+    # The historical calibration correlation uses a looser percentile-only
+    # proxy; compare against defined events to expose that approximation.
+    obs_ind["D3"] = _compound_event_indicators(zmat, hot).astype(float).to_numpy()
 
     corr_err, detail = {}, {}
     for h in sim:
@@ -242,11 +255,14 @@ def v4_shock_module(n_draws: int = 3000) -> None:
            "max deviation < 0.12 and flood less correlated than drought",
            f"{mx:.3f}; observed vs simulated {detail}",
            "PASS" if (not np.isnan(mx) and mx < 0.12 and ordered) else "WARN",
-           "compares binary event indicators with binary event indicators; "
+           f"compares {n_draws} simulated annual binary indicators with "
+           "annual reanalysis indicators; "
            "the calibrated rho is a latent Gaussian parameter and is "
            "necessarily attenuated in realised 0/1 outcomes")
 
-    # --- hold-out --------------------------------------------------------
+    # --- period-split stability diagnostic -------------------------------
+    # Each subset is recalibrated, including precipitation standardisation
+    # and the D3 heat percentile. This is not a frozen-pipeline forecast test.
     train = panel[panel.year <= 2014]
     test = panel[panel.year >= 2015]
     cal_tr = CS.calibrate(train)
@@ -260,9 +276,10 @@ def v4_shock_module(n_draws: int = 3000) -> None:
                      "holdout_2015_2024": round(p_te, 3),
                      "abs_diff": round(abs(p_tr - p_te), 3)})
     pd.DataFrame(rows).to_csv(OUT / "v4_holdout.csv", index=False)
-    record("V4", "held-out decade 2015-2024 vs parameters fitted to 1991-2014",
+    record("V4", "period-split occurrence stability: 1991-2014 vs 2015-2024",
            "max |difference| < 0.15", f"{worst_ho:.3f}",
            "PASS" if worst_ho < 0.15 else "WARN",
+           "Each period recalibrated separately; not independent forecast validation. " +
            "; ".join(f"{r['hazard']}: {r['train_1991_2014']} -> "
                      f"{r['holdout_2015_2024']}" for r in rows))
 
@@ -433,8 +450,9 @@ def v7_face(n_farmers: int = 250, seasons: int = 8) -> None:
         rows.append({
             "adopt_any": float(np.mean([d[f"adopt_{t}"].mean() for t in TECHS])),
             "service_share_T3": d.service_T3.mean(),
+            "own_share_T3": (d.adopt_T3 - d.service_T3).mean(),
             "effective_use": d.effective_use_rate.mean(),
-            "wait": d.mean_wait_days.mean(),
+            "wait": d.mean_wait_days.max(),
             "loss": d.mean_loss_fraction.mean(),
             "exit": d.exit_rate.iloc[-1],
         })
@@ -449,8 +467,8 @@ def v7_face(n_farmers: int = 250, seasons: int = 8) -> None:
 
     record("V7", "service is the dominant access mode for T3",
            "service share exceeds own-equipment share",
-           f"service {a.service_share_T3:.3f}",
-           "PASS" if a.service_share_T3 > 0.05 else "WARN",
+           f"service {a.service_share_T3:.3f}, own {a.own_share_T3:.3f}",
+           "PASS" if a.service_share_T3 > a.own_share_T3 else "WARN",
            "over 60 per cent of Sichuan plots are below 0.07 ha, so "
            "ownership is uneconomic for most farmers")
 
@@ -458,7 +476,7 @@ def v7_face(n_farmers: int = 250, seasons: int = 8) -> None:
            "0.01 - 0.25 of gross output", f"{a.loss:.3f}",
            "PASS" if 0.01 <= a.loss <= 0.25 else "WARN")
 
-    record("V7", "peak-season waiting time is operationally plausible",
+    record("V7", "run-maximum seasonal waiting-time proxy is operationally plausible",
            "1 - 20 days", f"{a.wait:.1f} days",
            "PASS" if 1 <= a.wait <= 20 else "WARN",
            "NOT yet validated against data; work-order timestamps are the "

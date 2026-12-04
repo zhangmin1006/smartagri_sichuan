@@ -298,7 +298,12 @@ class Farmer:
             # a reimbursement lag makes the nominal subsidy worth less
             lag_discount = 1.0 / (1.0 + pol.get("subsidy_lag_days", 0) / 365.0 * 0.35)
             subsidy_eff = subsidy * lag_discount
-            net_capex = (capex - subsidy_eff) / max(spec["model"].get("lifetime_years", 5), 1)
+            # Straight-line capital recovery is an ANNUAL amount; the lottery
+            # is seasonal, so it is spread over the seasons in a year. Charging
+            # the annual figure every season billed ownership twice a year.
+            net_capex = ((capex - subsidy_eff)
+                         / max(spec["model"].get("lifetime_years", 5), 1)
+                         / max(int(ctx.get("seasons_per_year", 1)), 1))
             opex = spec["model"].get("opex_per_mu", 0.0) * area
             if capex - subsidy_eff > self.liquidity * self.wealth:
                 return -np.inf                     # liquidity constraint binds

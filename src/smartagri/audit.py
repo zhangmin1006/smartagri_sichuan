@@ -153,6 +153,7 @@ SENSITIVITY_SPEC = [
     ("shirk multiplier", ("par", "contract", "verifiability", "shirk_effort_multiplier"), 0.30, 0.55, 0.80, "contract"),
     ("verifiability T3", ("par", "contract", "verifiability", "with_T3_telemetry"), 0.50, 0.80, 0.95, "contract"),
     ("logit scale tau", ("par", "behaviour", "softmax_temperature"), 0.01, 0.02, 0.04, "behaviour"),
+    # Legacy label: this weights the adoption peer bonus, not belief updating.
     ("social learning", ("par", "behaviour", "social_learning_weight"), 0.10, 0.30, 0.55, "behaviour"),
     # Re-centred in v0.5.2: the base had stayed at the v0.2 value 0.55 while
     # the model moved to 1.18, so the whole sweep sat below the value in use.
@@ -215,7 +216,9 @@ def _apply(model: SmartAgriModel, path: tuple, value: float) -> None:
         # zero sensitivity before this call existed.
         model.refresh_cached_params()
     elif kind == "risk":
-        # shift the support midpoint while preserving spread
+        # Nominate a support location, retaining the original half-width
+        # before clipping endpoints to [0.05, 0.95]. This does not set the
+        # mean of the transformed Beta risk prior or realised coefficients.
         ra = model.cfg["params"]["risk_attitude"][path[1]]
         lo, hi = ra["support"]
         half = (hi - lo) / 2.0

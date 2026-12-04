@@ -152,17 +152,11 @@ TARGETS = [
                  "smallholders are now 'very few'; one grower interviewed "
                  "works 7,500 mu and sells services to his neighbours; the "
                  "Yongfeng demonstration village reports a land-transfer "
-                 "rate above 96 per cent. The model's population is drawn "
-                 "from a lognormal with plains mean 22 mu and is clipped at "
-                 "400, so at 500 farmers the largest holding is about 79 mu "
-                 "and NO area at all sits in holdings above 100 mu. Since "
-                 "V6 confirms adoption rises with holding size, the missing "
-                 "right tail is exactly the population that adopts, and "
-                 "per-farm fixed costs are spread over roughly forty times "
-                 "too little land. Scored as a weak one-sided floor because "
-                 "the model may legitimately represent HOUSEHOLDS rather "
-                 "than operating entities -- but if so it should say which, "
-                 "since its service-purchase logic is the entities'."),
+                 "rate above 96 per cent. The model represents a mixture of "
+                 "households and larger operating entities. Its area share "
+                 "above 100 mu is scored against a weak one-sided floor, "
+                 "rather than treating the interview examples as a "
+                 "provincial farm-size distribution."),
         tolerance="share of area in holdings > 100 mu >= 0.10",
     ),
     dict(
@@ -178,10 +172,10 @@ TARGETS = [
                  "digital-agriculture programme actually costs, and it is "
                  "the natural scale check on the model's fiscal side, which "
                  "until v0.4.3 charged four of the seven instruments nothing "
-                 "at all. Scored on the most expensive modelled scenario, "
+                 "at all. Scored on the equipment-subsidy scenario, "
                  "one order of magnitude either side, because programme "
                  "scope and time horizon differ."),
-        tolerance="dearest scenario spend in [42, 4230] CNY per mu",
+        tolerance="equipment-subsidy scenario spend in [42, 4230] CNY per mu",
     ),
     dict(
         id="V9",
@@ -278,9 +272,9 @@ def run_profile(name, config_dir, seeds, n_farmers, seasons, scenario="baseline"
                      for r in peak_records]
             row[f"eff_use_{terrain}"] = float(np.nanmean(eff)) if eff else np.nan
             row[f"adopt_any_{terrain}"] = float(np.nanmean(adopt)) if adopt else np.nan
-        # V11 fiscal scale check needs a COSTED scenario; the baseline spends
-        # nothing. The equipment subsidy is the dearest instrument in the
-        # suite, so it is the right comparator for Dayi's 423 CNY/mu.
+        # V11 uses the equipment-subsidy scenario as a fiscal-scale check.
+        # It is not the dearest scenario: precision insurance costs more.
+        # max_spend_per_mu is the retained legacy field name for this check.
         areas = np.array([f.area_mu for f in model.farmers], dtype=float)
         total_area = float(areas.sum())
         dear = SmartAgriModel("subsidy", seed=seed, config_dir=config_dir,
@@ -397,7 +391,7 @@ def evaluate(summary, runs=None):
 
     spend = summary["max_spend_per_mu"]
     record(by_id["V11"], 42.0 <= spend <= 4230.0, float(spend),
-           f"dearest scenario {spend:,.0f} CNY/mu against Dayi's 423")
+           f"equipment-subsidy scenario {spend:,.0f} CNY/mu against Dayi's 423")
 
     big = summary["area_share_above_100mu"]
     record(by_id["V10"], big >= 0.10, float(big),
