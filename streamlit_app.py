@@ -15,8 +15,9 @@ sys.path[:0] = [str(ROOT / "src"), str(ROOT / "webapp")]
 
 import contract_cache
 import runner
+from classroom_questions import LESSONS
 from platform_labels import COUNTY_EN, FIELD_EN, FIELD_HELP, METRIC_EN, OPTION_EN
-from platform_roles import LESSONS, ROLES, decision_spec, lesson_spec
+from platform_roles import ROLES, decision_spec, lesson_spec
 from schema import build_schema
 
 
@@ -430,8 +431,8 @@ def decision_workspace(role):
 
 def teaching_workspace():
     st.header(tr("课堂实验", "Teaching lab"))
-    st.write(tr("阅读案例并作出判断，再运行配对实验，用模型结果解释机制。",
-                "Read the case, make a prediction, then run a paired experiment and explain the mechanism."))
+    st.write(tr("先判断灾害如何影响农机服务和农业生产，再用仿真结果解释哪些措施能提高韧性。",
+                "Predict how a disaster will affect machinery services and farm production. Use the simulation results to explain which measures improve resilience."))
     case = st.selectbox(tr("教学案例", "Classroom case"), list(LESSONS), key="lesson:case",
                         format_func=lambda key: localized(LESSONS[key]["name"]))
     lesson = LESSONS[case]
