@@ -480,8 +480,6 @@ st.caption(tr("基于契约、主体仿真与系统动力学的农户韧性情�
 with st.expander(tr("模型与指标说明", "Model and metric guide")):
     st.write(tr("平台输出是在设定参数和灾害条件下的模拟结果。成对情景共享随机种子。减损率表示模型内避免的潜在损失占比，百分比指标的差值用百分点表示。",
                 "Outputs are conditional simulations. Paired scenarios share random seeds. The mitigation rate is the modelled share of potential losses avoided. Differences between rates are expressed in percentage points."))
-    st.write(tr("契约模块改编自 Guo、Parlar 与 Zhang（2025）未发表手稿。服务商努力成本、风险偏好和灾害中的技术效能是影响结果的重要假设。",
-                "The contract module adapts the unpublished manuscript by Guo, Parlar and Zhang (2025). Provider effort costs, risk preferences and technology efficacy under hazards are important assumptions."))
 if mode == "decision":
     decision_workspace(role)
 else:
