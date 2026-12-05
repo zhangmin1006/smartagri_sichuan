@@ -394,12 +394,25 @@ entry point. Both share the simulation runner and YAML configuration.
 | 服务商 / Providers | T3 服务报价与单机作业能力 / T3 prices and machine productivity |
 | 合作社 / Cooperatives | 成员服务获取成本折减与数字辅导 / Member access-cost discounts and digital coaching |
 | 完整仿真 / Full simulation | 自定义政策工具、技术、契约、灾害与样本 / Custom policy, technology, contract, hazard and sample inputs |
-| 教学实验 / Teaching lab | 服务券与运力、复合灾害与技术可用性 / Vouchers and capacity, compound hazards and technology availability |
+| 教学实验 / Teaching lab | 服务券与运力、复合灾害、服务核查、购置补贴与服务券 / Vouchers and capacity, compound hazards, verification, and purchase subsidies versus vouchers |
 
 Role workspaces are different views of the same simulation. Values describe a
 representative farm population. The government and classroom workspaces label
 their comparators explicitly. The classroom cases use 100 farms, four seasons
 and three paired replications, with a designated shock in season 2.
+
+Decision workspaces open with editable hazard assumptions for drought, flood
+or compound events. Use the same custom assumptions for both arms to compare
+interventions, or use the study calibration in the comparator to assess
+changed assumptions. Hold interventions fixed to isolate the change in hazard
+assumptions. The full simulation controls offer additional technology,
+population and contract parameters.
+
+The teaching lab introduces management concepts from experiments E1–E5,
+then lets learners choose a scenario intervention and a primary outcome.
+The live simulation shows both arms and favours an option on that outcome
+when the paired interval excludes zero. Use the other metrics to discuss
+trade-offs. The compound-hazard case also allows a second consecutive event.
 
 Interactive runs default to three replications and use common seeds for both
 arms. The app reports paired 95% intervals when estimable and identifies

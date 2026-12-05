@@ -39,10 +39,12 @@ ROLES = {
 }
 
 
-def decision_spec(role, shared, changes, presets):
+def decision_spec(role, shared, changes, presets, *, compare_default=False):
     """Construct a scenario and its comparator using the existing runner contract."""
     spec = deepcopy(shared)
     spec["baseline_overrides"] = deepcopy(spec["overrides"])
+    if compare_default:
+        spec["baseline_overrides"].pop("shocks", None)
     spec["baseline_instruments"] = {}
     spec["instruments"] = {}
     if role == "government":
@@ -55,7 +57,7 @@ def decision_spec(role, shared, changes, presets):
     return spec
 
 
-def lesson_spec(case, seed, presets, availability_default):
+def lesson_spec(case, seed, presets, availability_default, value=None, repeat=False):
     spec = {
         "overrides": {"population": {"n_farmers": 100, "seasons": 4}},
         "instruments": {}, "baseline_instruments": {},
@@ -67,8 +69,25 @@ def lesson_spec(case, seed, presets, availability_default):
         spec["baseline_instruments"] = deepcopy(presets["voucher"])
         spec["instruments"] = deepcopy(presets["voucher_plus_capacity"])
         spec["instruments"]["P2"] = deepcopy(spec["baseline_instruments"]["P2"])
-    else:
+        if value is not None:
+            spec["instruments"]["P3"]["coverage_added_per_year"] = value
+    elif case == "reliability":
         spec["overrides"]["shocks"] = {
-            "D3": {"tech_availability_multiplier": (1 + availability_default) / 2},
+            "D3": {"tech_availability_multiplier": (1 + availability_default) / 2 if value is None else value},
         }
+        if repeat:
+            spec["forced_shocks"][3] = ["D3"]
+    elif case == "monitoring":
+        spec["overrides"]["behaviour"] = {"t3_verifiability": value}
+    elif case == "ownership":
+        spec["instruments"] = deepcopy(presets["voucher"])
+        spec["baseline_instruments"] = deepcopy(presets["subsidy"])
     return spec
+
+
+def classroom_preference(comparison, metric, direction):
+    """Prefer an arm only when the selected paired interval excludes zero."""
+    item = comparison.get(metric)
+    if not item or item["half95"] is None or abs(item["diff"]) <= item["half95"]:
+        return None
+    return 0 if (direction == "max") == (item["diff"] > 0) else 1

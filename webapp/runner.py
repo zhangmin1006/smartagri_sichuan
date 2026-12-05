@@ -127,6 +127,7 @@ def build_config_dir(overrides: dict, workdir: Path) -> Path:
     }
     BEHAV_PATHS = {
         "base_verifiability": ["contract", "verifiability", "base_verifiability"],
+        "t3_verifiability": ["contract", "verifiability", "with_T3_telemetry"],
         "shirk_effort_multiplier": ["contract", "verifiability",
                                     "shirk_effort_multiplier"],
         "gamma_provider": ["contract", "gamma_provider"],

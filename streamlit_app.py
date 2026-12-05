@@ -15,9 +15,9 @@ sys.path[:0] = [str(ROOT / "src"), str(ROOT / "webapp")]
 
 import contract_cache
 import runner
-from classroom_questions import LESSONS
+from classroom_questions import CONCEPTS, LESSONS
 from platform_labels import COUNTY_EN, FIELD_EN, FIELD_HELP, METRIC_EN, OPTION_EN
-from platform_roles import ROLES, decision_spec, lesson_spec
+from platform_roles import ROLES, classroom_preference, decision_spec, lesson_spec
 from schema import build_schema
 
 
@@ -127,8 +127,8 @@ def run_setup(role):
         tr("指定灾害季节（可选）", "Scheduled hazards (optional)"), options, key=event_key,
         format_func=lambda event: tr(f"第 {event[0]} 季 · {title(SHOCKS[event[1]])}",
                                      f"Season {event[0]} · {title(SHOCKS[event[1]])}"),
-        help=tr("指定季节使用所选冲击，其余季节按配置概率抽样。",
-                "Assigned hazards apply in the selected seasons. Other seasons use calibrated probabilities."),
+        help=tr("指定季节使用所选冲击，其余季节按该情景的灾害概率抽样。",
+                "Assigned hazards apply in the selected seasons. Other seasons use the scenario’s hazard probabilities."),
     )
     forced = {}
     for season, shock in events:
@@ -339,6 +339,9 @@ def submit_and_show(spec, scope, metrics, labels):
             st.info(tr("下方显示上次运行。请重新运行以应用本次修改。",
                        "Showing the previous run. Run again to apply the current inputs."))
         render_results(result, metrics, scope, run_labels)
+        if result["spec"] == spec:
+            return result
+    return None
 
 
 @st.cache_data
@@ -373,14 +376,51 @@ def government_reference():
         } for row in rows], hide_index=True, width="stretch")
 
 
+def scenario_assumptions(role):
+    """Return a named hazard and changed assumptions for the paired decision."""
+    st.subheader(tr("1. 设置情景假设", "1. Set scenario assumptions"))
+    prefix = f"control:{role}:assumptions"
+    hazard = st.selectbox(
+        tr("选择要调整的灾害", "Hazard to customise"), ["calibrated", *SHOCKS], key=prefix + ":hazard",
+        format_func=lambda value: title(SHOCKS[value]) if value in SHOCKS else tr("采用研究校准值", "Use study calibration"),
+    )
+    if hazard == "calibrated":
+        return {}, False
+    keys = {
+        "annual_probability_prior", "yield_damage_max", "spatial_correlation",
+        "action_window_days", "tech_availability_multiplier", "irrigation_offset",
+    }
+    assumptions = edit_fields(
+        [field for field in SHOCKS[hazard]["fields"] if field["key"].split(".")[-1] in keys],
+        prefix,
+    )
+    st.caption(tr("发生概率和最大损失以 0 到 1 输入。最大损失是该类灾害最严重时的产量损失上限。",
+                  "Enter event probability and maximum loss on a 0–1 scale. The latter caps yield loss at maximum event severity."))
+    compare_default = st.radio(
+        tr("对照方案采用什么灾害假设？", "Which hazard assumptions should the comparator use?"),
+        (False, True), horizontal=True, key=prefix + ":comparator",
+        format_func=lambda value: tr("研究校准值", "Study calibration") if value
+        else tr("与试验情景相同", "Same as the scenario"),
+    )
+    if compare_default and assumptions:
+        st.caption(tr("本次比较同时反映灾害假设及所选措施的变化。比较灾害假设本身时，请保持两组措施一致。",
+                      "This comparison reflects changes in hazard assumptions and any selected intervention. Keep the intervention the same to isolate the assumptions."))
+    return ({"shocks": {hazard: assumptions}} if assumptions else {}), compare_default
+
+
 def decision_workspace(role):
     info = ROLES[role]
     st.header(localized(info["name"]))
     st.write(localized(info["question"]))
+    assumptions, compare_default = scenario_assumptions(role) if role != "research" else ({}, False)
     with st.expander(tr("样本、灾害与运行设置", "Sample, shocks and run settings")):
         shared = run_setup(role)
+    shared["overrides"].update(assumptions)
+    if role != "research":
+        st.subheader(tr("2. 选择方案并比较结果", "2. Choose and compare scenarios"))
 
-    labels = (("试验情景", "Scenario"), ("默认条件", "Default conditions"))
+    varied_hazards = compare_default and bool(assumptions)
+    labels = (("试验情景", "Scenario"), ("对照情景", "Comparator"))
     if role == "government":
         left, right = st.columns(2)
         with left:
@@ -396,8 +436,9 @@ def decision_workspace(role):
         st.caption(tr("比较减损、支出与低收入农户结果，可查看全部指标中的山区差距和退出率。",
                       "Compare mitigation, spending and outcomes at the lower end of farm income. The full table includes upland gaps and exit rates."))
         government_reference()
-        if preset == comparator:
-            st.info(tr("请选择两个不同的政策包。", "Select two different packages."))
+        if preset == comparator and not varied_hazards:
+            st.info(tr("请更改政策包，或用研究校准值作为灾害假设的对照。",
+                       "Choose a different policy package or compare your hazard assumptions with the study calibration."))
             return
     elif role in ("farmer", "provider"):
         st.markdown(f"**{title(T3)}**")
@@ -420,41 +461,108 @@ def decision_workspace(role):
         labels = (("试验情景", "Scenario"), ("无新增政策", "No new policy"))
         submit_and_show(shared, role, info["metrics"], labels)
         return
-    if role != "government" and not changes:
-        st.info(tr("更改上方至少一个角色参数，即可与默认条件比较。",
-                   "Change at least one role parameter to compare against default conditions."))
+    if role != "government" and not changes and not varied_hazards:
+        st.info(tr("请更改一项角色参数，或用研究校准值作为灾害假设的对照。",
+                   "Change a role parameter or compare your hazard assumptions with the study calibration."))
         if f"result:{role}" not in st.session_state:
             return
-    spec = decision_spec(role, shared, changes, PACKAGES)
+    if varied_hazards:
+        labels = ((labels[0][0] + "（输入假设）", labels[0][1] + " (custom assumptions)"),
+                  (labels[1][0] + "（校准假设）", labels[1][1] + " (study calibration)"))
+    spec = decision_spec(role, shared, changes, PACKAGES, compare_default=varied_hazards)
     submit_and_show(spec, role, info["metrics"], labels)
 
 
 def teaching_workspace():
     st.header(tr("课堂实验", "Teaching lab"))
-    st.write(tr("先判断灾害如何影响农机服务和农业生产，再用仿真结果解释哪些措施能提高韧性。",
-                "Predict how a disaster will affect machinery services and farm production. Use the simulation results to explain which measures improve resilience."))
+    st.subheader(tr("1. 管理概念", "1. Management concepts"))
+    st.write(tr("模型把农户和服务商的决策、灾时作业和政府支持联系起来。先选一个概念，看看它如何影响韧性。",
+                "The model links farm and provider decisions, service delivery during hazards, and public support. Start with a concept and see how it affects resilience."))
+    for index, (name, description) in enumerate(CONCEPTS):
+        with st.expander(localized(name), expanded=index == 0):
+            st.write(localized(description))
+
+    st.subheader(tr("2. 作出管理决策", "2. Make a management decision"))
     case = st.selectbox(tr("教学案例", "Classroom case"), list(LESSONS), key="lesson:case",
                         format_func=lambda key: localized(LESSONS[key]["name"]))
     lesson = LESSONS[case]
     st.write(localized(lesson["brief"]))
-    st.caption(tr("统一实验设计：100 户、4 季、3 次配对重复。第 2 季固定施加指定灾害。",
-                  "Fixed design: 100 farms, four seasons and three paired replications. The designated shock is imposed in season 2."))
-    st.caption(title(SHOCKS[lesson["shock"]]))
-    answer = st.radio(localized(lesson["prompt"]), range(len(lesson["choices"])), index=None,
-                      key=f"lesson:{case}:answer",
-                      format_func=lambda i: localized(lesson["choices"][i]))
-    if answer is not None:
-        if answer == lesson["answer"]:
-            st.success(tr("回答正确。", "Correct."))
-        else:
-            st.info(tr("可以再想一想，也可以运行实验检验你的判断。", "Try again, or test your reasoning by running the experiment."))
-        st.write(localized(lesson["feedback"]))
     default = next(field["default"] for field in SHOCKS["D3"]["fields"]
                    if field["key"] == "D3.tech_availability_multiplier")
-    labels = (("服务券＋运力", "Vouchers + capacity"), ("仅服务券", "Vouchers only")) if case == "voucher" else (
-        ("提高可用性", "Improved availability"), ("默认灾时可用性", "Default hazard availability"),
-    )
-    submit_and_show(lesson_spec(case, DEFAULT_SEED, PACKAGES, default), f"lesson:{case}", lesson["metrics"], labels)
+    value = None
+    repeat = False
+    if case == "voucher":
+        value = st.select_slider(
+            tr("服务券基础上，每年新增的运力覆盖率", "Annual capacity coverage added on top of vouchers"),
+            options=(0.025, 0.05, 0.1), value=0.05,
+            format_func=lambda v: tr(f"+{v * 100:g} 个百分点", f"+{v * 100:g} pp"),
+            key="lesson:voucher:value",
+        )
+        labels = (("服务券＋运力", "Vouchers + capacity"), ("仅服务券", "Vouchers only"))
+    elif case == "reliability":
+        value = st.select_slider(
+            tr("改进后的灾时技术可用性乘数", "Improved technology availability multiplier during the hazard"),
+            options=tuple(sorted({round(default + (1 - default) * x, 2) for x in (0.25, 0.5, 0.75, 1)})),
+            format_func=lambda v: f"{v:.0%}", key="lesson:reliability:value",
+        )
+        repeat = st.checkbox(tr("第 3 季再发生一次复合冲击", "Add a second compound event in season 3"),
+                             key="lesson:reliability:repeat")
+        labels = (("提高可用性", "Improved availability"), ("默认灾时可用性", "Default hazard availability"))
+        st.caption(tr("改进可用性表示模拟技术能继续运转的程度。具体备用电力或通信措施的成本需另行估算。",
+                      "Improved availability represents how much technology can remain operational. Estimate the costs of specific backup power or communications measures separately."))
+    elif case == "monitoring":
+        standard = float(SCHEMA["t3_verifiability"])
+        value = st.select_slider(
+            tr("改进后的 T3 作业可核查概率", "Improved probability of verifying T3 work"),
+            options=tuple(sorted({round(standard + (1 - standard) * x, 2) for x in (0.25, 0.5, 0.75, 1)})),
+            format_func=lambda v: f"{v:.0%}", key="lesson:monitoring:value",
+        )
+        labels = (("改进核查", "Improved verification"), ("现有核查", "Current verification"))
+        st.caption(tr(f"现有核查参数为 {standard:.0%}。核查措施的执行成本需另行估算。",
+                      f"The current verification parameter is {standard:.0%}. Estimate implementation costs separately."))
+    else:
+        labels = (("按亩服务券", "Service vouchers"), ("设备购置补贴", "Equipment purchase subsidy"))
+
+    metric = st.selectbox(tr("优先决策目标", "Primary decision objective"), list(lesson["objectives"]),
+                          format_func=metric_label, key=f"lesson:{case}:objective")
+    st.caption(tr(f"比较方案：{localized(labels[0])} 与 {localized(labels[1])}。",
+                  f"Compare {localized(labels[0])} with {localized(labels[1])}."))
+    answer = None
+    if "prompt" in lesson:
+        answer = st.radio(localized(lesson["prompt"]), range(len(lesson["choices"])), index=None,
+                          key=f"lesson:{case}:answer", format_func=lambda i: localized(lesson["choices"][i]))
+    else:
+        st.radio(tr("你预计哪个方案更能达到所选目标？", "Which option do you predict will do better on your chosen objective?"),
+                 (0, 1, 2), index=None, key=f"lesson:{case}:prediction",
+                 format_func=lambda i: localized(labels[i]) if i < 2 else tr("预计接近", "Expect similar outcomes"))
+
+    st.subheader(tr("3. 运行模拟并比较", "3. Simulate and compare"))
+    with st.expander(tr("课堂仿真设置", "Classroom simulation settings")):
+        st.caption(tr("100 户、4 季、3 次配对重复。指定冲击在第 2 季发生。",
+                      "100 farms, four seasons and three paired replications. The designated shock occurs in season 2."))
+        st.caption(title(SHOCKS[lesson["shock"]]))
+    spec = lesson_spec(case, DEFAULT_SEED, PACKAGES, default, value, repeat)
+    result = submit_and_show(spec, f"lesson:{case}", lesson["metrics"], labels)
+    if result is None:
+        return
+
+    st.subheader(tr("4. 解释结果并作出建议", "4. Interpret and recommend"))
+    comparison = result["comparison"] or {}
+    direction = lesson["objectives"][metric]
+    preferred = classroom_preference(comparison, metric, direction)
+    goal = metric_label(metric)
+    if preferred is None:
+        st.info(tr(f"以「{goal}」为目标，本次课堂运行的结果不足以判定哪个方案更优。请结合其他指标讨论取舍。",
+                   f"For {goal}, the classroom run does not resolve which option performs better. Discuss trade-offs using the other outcomes."))
+    else:
+        label = localized(labels[preferred])
+        st.success(tr(f"只按「{goal}」判断，本次模拟支持「{label}」。再检查其他指标是否支持同一决策。",
+                      f"On {goal} alone, this simulation favours {label}. Check whether the other outcomes support the same decision."))
+    if answer is not None:
+        st.caption(tr("你的判断与论文所述机制一致。" if answer == lesson["answer"] else "请结合结果重新考虑你的判断。",
+                      "Your prediction matches the mechanism in the paper." if answer == lesson["answer"]
+                      else "Revisit your prediction in light of the results."))
+    st.write(localized(lesson["feedback"]))
 
 
 preserve_widgets()

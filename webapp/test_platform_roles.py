@@ -4,7 +4,7 @@ import pytest
 import yaml
 
 import runner
-from platform_roles import decision_spec, lesson_spec
+from platform_roles import classroom_preference, decision_spec, lesson_spec
 from schema import build_schema
 
 
@@ -42,6 +42,39 @@ def test_lesson_comparators():
     assert compound["forced_shocks"] == {2: ["D3"]}
     assert compound["overrides"]["shocks"]["D3"]["tech_availability_multiplier"] == 0.61
     assert "shocks" not in compound["baseline_overrides"]
+    repeated = lesson_spec("reliability", 7, packages, 0.22, value=0.8, repeat=True)
+    assert repeated["forced_shocks"] == {2: ["D3"], 3: ["D3"]}
+    assert repeated["overrides"]["shocks"]["D3"]["tech_availability_multiplier"] == 0.8
+    monitoring = lesson_spec("monitoring", 7, packages, 0.22, value=0.95)
+    assert monitoring["overrides"]["behaviour"] == {"t3_verifiability": 0.95}
+    assert "behaviour" not in monitoring["baseline_overrides"]
+    ownership = lesson_spec("ownership", 7, packages, 0.22)
+    assert ownership["instruments"] == packages["voucher"]
+    assert ownership["baseline_instruments"] == packages["subsidy"]
+
+
+def test_hazard_assumptions_can_be_shared_or_compared_to_calibration(tmp_path):
+    shared = {"overrides": {"population": {"n_farmers": 100}, "shocks": {"D2": {"yield_damage_max": 0.7}}},
+              "forced_shocks": {2: ["D2"]}}
+    presets = {"voucher": {"P2": {"voucher_value_per_mu": 6.0}}}
+    choices = {"preset": "voucher", "comparator": "voucher"}
+    matched = decision_spec("government", shared, choices, presets)
+    assert matched["overrides"] == matched["baseline_overrides"]
+    calibrated = decision_spec("government", shared, choices, presets, compare_default=True)
+    assert calibrated["baseline_overrides"] == {"population": {"n_farmers": 100}}
+    assert calibrated["instruments"] == calibrated["baseline_instruments"]
+    assert calibrated["forced_shocks"] == {2: ["D2"]}
+    config = runner.build_config_dir(calibrated["overrides"], tmp_path)
+    shocks = yaml.safe_load((config / "disruptions.yaml").read_text(encoding="utf-8"))
+    flood = next(event for event in shocks["tier1"] if event["id"] == "D2")
+    assert flood["model"]["yield_damage_max"] == 0.7
+
+
+def test_classroom_preference_uses_paired_uncertainty():
+    comp = {"wait": {"diff": -0.25, "half95": 0.10}}
+    assert classroom_preference(comp, "wait", "min") == 0
+    assert classroom_preference(comp, "wait", "max") == 1
+    assert classroom_preference({"wait": {"diff": -0.25, "half95": 0.25}}, "wait", "min") is None
 
 
 def test_runner_passes_sample_size_to_the_model(tmp_path, monkeypatch):

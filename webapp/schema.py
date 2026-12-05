@@ -263,6 +263,7 @@ def build_schema() -> dict:
 
     return {"population": population, "technologies": techs, "shocks": shocks,
             "cooperative": dict(pop.get("cooperative", {})),
+            "t3_verifiability": params["contract"]["verifiability"]["with_T3_telemetry"],
             "instruments": instruments, "presets": presets,
             "objectives": OBJECTIVES, "metrics": METRIC_LABELS,
             "model_version": params["meta"]["version"],

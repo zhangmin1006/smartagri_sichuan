@@ -1,6 +1,19 @@
-"""Bilingual farm resilience teaching cases grounded in study experiments E3–E5."""
+"""Bilingual management concepts and live decision cases grounded in E1–E5."""
 
-
+CONCEPTS = (
+    (("风险分担与委托代理", "Risk sharing and principal–agent relationships"),
+     ("农户购买作业服务，服务商选择投入多少努力。双方的风险态度影响支付安排。作业记录提高可核查性，帮助把合同约定转化为实际交付。论文 E1–E2 研究支付形态、努力及有效使用。",
+      "Farmers buy a service and providers decide how much effort to exert. Both parties’ risk preferences shape payment terms. Work records make performance easier to verify and can improve delivery. E1–E2 examine payment schedules, effort and effective use.")),
+    (("服务供应链与运力瓶颈", "Service supply chains and capacity bottlenecks"),
+     ("服务券改善购买能力，运力决定服务能否在作物关键窗口内完成。平均等待缩短时，高峰仍可能拥堵。E4–E5 比较可及性、等待、减损与支出之间的取舍。",
+      "Vouchers improve affordability. Capacity determines whether service arrives within the crop’s action window. Peak congestion can persist even as average waits fall. E4–E5 compare access, waiting, mitigation and spending.")),
+    (("运营依赖与灾害韧性", "Operational dependencies and disaster resilience"),
+     ("韧性包括承受冲击与恢复生产。复合灾害既损害作物，也会使泵、传感器和通信平台失灵。E3 显示，连续复合冲击拉长了收入恢复时间。",
+      "Resilience includes withstanding a shock and recovering production. Compound hazards can damage crops and disable pumps, sensors and communications. In E3, successive compound events lengthen income recovery.")),
+    (("采纳、有效使用与政策绩效", "Adoption, effective use and policy performance"),
+     ("购置补贴和服务券分别影响自购与外包。E4 的购置补贴情景中，农机采纳增加，但有效使用和减损下降。政策绩效还应看低收入农户、公共支出与退出。",
+      "Purchase subsidies and service vouchers affect ownership and outsourcing differently. In the E4 subsidy scenario, machinery adoption rises while effective use and mitigation fall. Policy assessment also considers lower-income farms, public spending and exit.")),
+)
 
 LESSONS = {
     "voucher": {
@@ -18,6 +31,7 @@ LESSONS = {
         "feedback": ("论文 E4 在校准灾害情景下发现，服务券在所比较政策中的单位财政支出减损收益最高。加运力主要缩短平均等待，额外减损较小，高峰等待的变化尚不明确。E5 也显示，扩容幅度与减损收益并非简单的递增关系。运行课堂案例后，请比较等待时间、减损率和财政支出，判断新增支出是否值得。",
                      "Under calibrated hazards, E4 finds that vouchers deliver the highest estimated mitigation gain per unit of public spending among the policies compared. Adding capacity mainly shortens average waits, with a modest mitigation gain and an uncertain change in peak waits. E5 finds that more capacity does not consistently yield greater mitigation. Use the classroom results to compare waiting time, mitigation and spending, then judge whether the extra cost is justified."),
         "metrics": ("mean_wait_days", "mitigation_rate", "effective_use_rate", "fiscal_cumulative"),
+        "objectives": {"mean_wait_days": "min", "mitigation_rate": "max", "fiscal_cumulative": "min"},
         "answer": 0,
         "shock": "D2",
     },
@@ -33,10 +47,31 @@ LESSONS = {
                      "The hazard damages crops and also disrupts irrigation, monitoring and some machinery services when farms need them most."),
                     ("高温干旱主要增加短期损失，连续冲击对恢复速度的影响较小。",
                      "Heat and drought mainly increase immediate losses, and successive shocks have little effect on recovery time.")],
-        "feedback": ("论文 E3 中，复合高温干旱造成的收入降幅最大，但技术避免损失的比例低于洪涝情景。连续两次复合冲击还延长了恢复时间，累计损失近乎翻倍。本课堂案例比较一次复合冲击下的两种技术可用性。请查看第 2 季的减损率和损失率，解释维持服务运转能保护哪些生产环节。",
-                     "In E3, compound heat and drought produces the largest income drop, while the share of damage avoided by technology is lower than under flooding. Two consecutive compound events also extend recovery and nearly double cumulative losses. This classroom case compares two levels of technology availability during a single compound event. Use season 2 mitigation and loss rates to explain which farm operations benefit from keeping services running."),
-        "metrics": ("mitigation_rate", "mean_loss_fraction", "effective_use_rate", "adopt_T3"),
+        "feedback": ("论文 E3 中，复合高温干旱造成的收入降幅最大，但技术避免损失的比例低于洪涝情景。连续两次复合冲击还延长了恢复时间，累计损失近乎翻倍。查看所选受灾季的减损率、损失率和收入，解释维持服务运转能保护哪些生产环节。",
+                     "In E3, compound heat and drought produces the largest income drop, while the share of damage avoided by technology is lower than under flooding. Two consecutive compound events also extend recovery and nearly double cumulative losses. Use mitigation, losses and income in the affected seasons to explain which farm operations benefit from continued service."),
+        "metrics": ("mitigation_rate", "mean_loss_fraction", "mean_income", "effective_use_rate"),
+        "objectives": {"mean_loss_fraction": "min", "mitigation_rate": "max", "mean_income": "max"},
         "answer": 1,
         "shock": "D3",
+    },
+    "monitoring": {
+        "name": ("案例三：核查作业与服务质量", "Case 3: Verifying service delivery"),
+        "brief": ("你负责合作社的农机服务合同。服务商承诺按时作业，你可以要求采用更容易核验的定位记录。增加可核查性后，交付努力能改善多少？",
+                  "You oversee machinery contracts for a cooperative. Providers promise timely work. You can require location records that make delivery easier to verify. How much could this improve delivered effort?"),
+        "feedback": ("E1–E2 区分约定努力与实际交付。论文的监测情景显示，可核查性会影响交付努力和有效使用。比较本次仿真的两项指标，并讨论采取措施时需要另外估算的核验成本。",
+                     "E1–E2 distinguish contracted effort from delivered effort. The study’s monitoring scenarios show how verifiability affects effort and effective use. Compare both outcomes here, then identify the verification costs you would also need to estimate."),
+        "metrics": ("effort_T3", "effective_use_rate", "mitigation_rate"),
+        "objectives": {"effort_T3": "max", "effective_use_rate": "max", "mitigation_rate": "max"},
+        "shock": "D2",
+    },
+    "ownership": {
+        "name": ("案例四：补贴自购还是补贴服务", "Case 4: Support ownership or purchased services"),
+        "brief": ("县里想让更多农户在灾时获得农机保护。你需要比较购置补贴和按亩服务券，并说明应以哪项结果作为政策选择依据。",
+                  "A county wants more farms to receive machinery protection during disasters. Compare equipment purchase subsidies with per-mu service vouchers and choose the outcome that should guide the policy decision."),
+        "feedback": ("E4 的购置补贴情景提高了农机采纳，却降低了有效使用、减损和低收入农户的收入。服务券降低了外包成本。对照你的仿真结果，说明按采纳率和按减损或低分位收入选择时，结论是否一致。",
+                     "In E4, purchase subsidies raise machinery adoption while reducing effective use, mitigation and lower-tail income. Vouchers reduce outsourcing costs. Use your results to see whether adoption, mitigation and lower-tail income lead to the same policy choice."),
+        "metrics": ("mitigation_rate", "adopt_T3", "effective_use_rate", "income_p10", "fiscal_cumulative"),
+        "objectives": {"mitigation_rate": "max", "income_p10": "max", "fiscal_cumulative": "min"},
+        "shock": "D2",
     },
 }
